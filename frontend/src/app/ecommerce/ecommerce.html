@@ -1,452 +1,756 @@
-<div class="min-h-screen bg-[#FAF8F5] font-sans text-stone-800">
+<div class="min-h-screen bg-[#fcfbfa] font-sans text-gray-800 flex flex-col">
 
-  <!-- HEADER PWA -->
-  <header class="sticky top-0 z-30 bg-[#FAF8F5]/95 backdrop-blur border-b border-stone-200">
-    <div class="max-w-7xl mx-auto px-5 sm:px-8">
-      <div class="h-20 flex items-center justify-between gap-4">
-        <div class="flex items-center gap-3 shrink-0">
-          <img src="/logo_atelier.png" alt="Atelier" class="w-10 h-10 object-contain">
-          <div>
-            <h1 class="text-[#6E121E] font-serif text-2xl leading-none">Atelier</h1>
-            <span class="text-[9px] tracking-[0.22em] text-stone-500"> · MUEBLES A MEDIDA ·</span>
+  <!-- BARRA SUPERIOR CON LOGOTIPO GRANDE E ICONOS GUINDA #5b191e -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-gray-200 px-6 lg:px-10 py-3">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+
+      <!-- Logo grande esquina superior izquierda -->
+      <a href="javascript:void(0)" (click)="cambiarVista('inicio')" class="flex items-center gap-4">
+        <img src="/logo_atelier.png" alt="Mueblería Atelier" class="w-44 sm:w-52 h-auto object-contain">
+      </a>
+
+      <!-- Navegación principal -->
+      <nav class="flex flex-wrap items-center gap-2 sm:gap-5 text-sm font-medium">
+        <button type="button" (click)="cambiarVista('inicio')"
+                [ngClass]="vistaActiva === 'inicio' ? 'text-[#5b191e] font-semibold' : 'text-gray-600 hover:text-[#5b191e]'"
+                class="cursor-pointer transition-colors">Inicio</button>
+        <button type="button" (click)="irASeccionInicio('quienes-somos')"
+                class="text-gray-600 hover:text-[#5b191e] cursor-pointer transition-colors">Quiénes Somos</button>
+        <button type="button" (click)="cambiarVista('catalogo')"
+                [ngClass]="vistaActiva === 'catalogo' ? 'text-[#5b191e] font-semibold' : 'text-gray-600 hover:text-[#5b191e]'"
+                class="cursor-pointer transition-colors">Catálogo</button>
+        <button type="button" (click)="irASeccionInicio('contacto')"
+                class="text-gray-600 hover:text-[#5b191e] cursor-pointer transition-colors">Contacto</button>
+
+        <button *ngIf="usuario && puedeComprar" type="button" (click)="cambiarVista('pedidos')"
+                [ngClass]="vistaActiva === 'pedidos' ? 'text-[#5b191e] font-semibold' : 'text-gray-600 hover:text-[#5b191e]'"
+                class="cursor-pointer transition-colors">Mis Pedidos</button>
+      </nav>
+
+      <!-- Acciones: Carrito y Sesión -->
+      <div class="flex items-center gap-3">
+        <button *ngIf="puedeComprar" type="button" (click)="cambiarVista('carrito')"
+                class="group relative px-3.5 py-2 rounded-full bg-[#f8f5f4] hover:bg-[#5b191e] hover:text-white text-[#5b191e] text-xs font-semibold transition-colors cursor-pointer flex items-center gap-2">
+          <img src="/iconos/tienda.png" alt="Carrito"
+               class="w-4 h-4 object-contain group-hover:brightness-0 group-hover:invert transition-all">
+          <span>Carrito</span>
+          <span class="px-2 py-0.5 rounded-full bg-[#5b191e] group-hover:bg-white group-hover:text-[#5b191e] text-white text-[11px] transition-colors">
+            {{ carrito.length }}
+          </span>
+        </button>
+
+        <ng-container *ngIf="usuario; else botonLogin">
+          <button *ngIf="usuario.id_rol !== 5" type="button" (click)="irAPanelInterno()"
+                  class="px-3.5 py-2 rounded-lg bg-[#5c4938] text-white text-xs font-semibold hover:opacity-90 cursor-pointer">
+            Panel {{ usuario.nombre_rol }}
+          </button>
+          <div class="hidden md:block text-right leading-tight">
+            <strong class="block text-xs text-gray-800">{{ usuario.nombre }}</strong>
+            <span class="text-[10px] text-gray-500">{{ usuario.nombre_rol }}</span>
           </div>
-        </div>
+          <button type="button" (click)="cerrarSesion()"
+                  class="text-xs text-[#5b191e] font-semibold hover:underline cursor-pointer">Salir</button>
+        </ng-container>
 
-        <nav class="hidden md:flex items-center bg-white border border-stone-200 rounded-full p-1 shadow-sm">
-          <button (click)="irACatalogo()"
-                  [ngClass]="vista === 'catalogo' ? 'bg-[#6E121E] text-white' : 'text-stone-600 hover:text-[#6E121E]'"
-                  class="px-5 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer">
-            Catálogo
-          </button>
-          <button (click)="irAPedidos()"
-                  [ngClass]="vista === 'pedidos' ? 'bg-[#6E121E] text-white' : 'text-stone-600 hover:text-[#6E121E]'"
-                  class="px-5 py-2 rounded-full text-xs font-semibold transition-colors flex items-center gap-2 cursor-pointer">
-            Mis Pedidos
-            <span class="min-w-5 h-5 px-1.5 rounded-full text-[10px] flex items-center justify-center"
-                  [ngClass]="vista === 'pedidos' ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-600'">{{ pedidos.length }}</span>
-          </button>
-        </nav>
-
-        <div class="flex items-center gap-2 sm:gap-3">
-          <a *ngIf="usuario && usuario.id_rol !== 5" routerLink="/dashboard"
-             class="hidden lg:inline-flex text-xs text-stone-500 hover:text-[#6E121E] font-medium">
-            ← Volver al ERP
-          </a>
-
-          <a *ngIf="!usuario" routerLink="/login"
-             class="text-xs font-semibold text-[#6E121E] hover:underline">
+        <ng-template #botonLogin>
+          <a routerLink="/login"
+             class="px-4 py-2 rounded-lg bg-[#5b191e] text-white text-xs font-semibold hover:opacity-95 transition-colors">
             Iniciar Sesión
           </a>
-
-          <button *ngIf="usuario" (click)="cerrarSesion()"
-                  class="text-xs font-semibold text-stone-500 hover:text-[#6E121E] cursor-pointer">
-            Salir ({{ usuario.nombre.split(' ')[0] }})
-          </button>
-          <button (click)="abrirCarrito()" class="relative flex items-center gap-2 px-4 py-2.5 bg-white border border-stone-200 rounded-full shadow-sm hover:border-[#6E121E] transition-colors cursor-pointer">
-            <span class="text-lg">🛒</span>
-            <span class="hidden sm:inline text-xs font-semibold text-stone-700">Carrito</span>
-            <span *ngIf="carritoCantidad > 0" class="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-[#6E121E] text-white text-[10px] flex items-center justify-center font-bold">{{ carritoCantidad }}</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- NAV MÓVIL -->
-      <div class="md:hidden flex gap-2 pb-3">
-        <button (click)="irACatalogo()"
-                [ngClass]="vista === 'catalogo' ? 'bg-[#6E121E] text-white' : 'bg-white text-stone-600 border border-stone-200'"
-                class="flex-1 py-2 rounded-lg text-xs font-semibold">Catálogo</button>
-        <button (click)="irAPedidos()"
-                [ngClass]="vista === 'pedidos' ? 'bg-[#6E121E] text-white' : 'bg-white text-stone-600 border border-stone-200'"
-                class="flex-1 py-2 rounded-lg text-xs font-semibold">Mis Pedidos ({{ pedidos.length }})</button>
+        </ng-template>
       </div>
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-5 sm:px-8 py-8">
-
-    <!-- AVISOS -->
-    <div *ngIf="error" class="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 flex justify-between items-center">
-      <span>{{ error }}</span>
-      <button (click)="error = ''" class="text-red-500">✕</button>
+  <!-- AVISOS GLOBALES -->
+  <div class="max-w-7xl w-full mx-auto px-6 mt-4" *ngIf="mensajeExito || mensajeError">
+    <div *ngIf="mensajeExito" class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex justify-between items-center">
+      <span>{{ mensajeExito }}</span>
+      <button type="button" (click)="mensajeExito = ''" class="text-xs font-bold cursor-pointer">✕</button>
     </div>
-    <div *ngIf="mensaje" class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 flex justify-between items-center">
-      <span>{{ mensaje }}</span>
-      <button (click)="mensaje = ''" class="text-emerald-500">✕</button>
+    <div *ngIf="mensajeError" class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex justify-between items-center mt-2">
+      <span>{{ mensajeError }}</span>
+      <button type="button" (click)="mensajeError = ''" class="text-xs font-bold cursor-pointer">✕</button>
     </div>
+  </div>
 
-    <!-- ================= CATÁLOGO ================= -->
-    <div *ngIf="vista === 'catalogo'">
+  <!-- ======================================================================= -->
+  <!-- VISTA 1: INICIO (PORTADA, QUIENES SOMOS, DESTACADOS Y CONTACTO)        -->
+  <!-- ======================================================================= -->
+  <main *ngIf="vistaActiva === 'inicio'" class="flex-1">
 
-      <section class="grid lg:grid-cols-5 gap-6 mb-9">
-        <div class="lg:col-span-3 bg-white rounded-2xl border border-stone-200 shadow-sm p-8 sm:p-10 flex flex-col justify-center relative overflow-hidden">
-          <div class="absolute -right-10 -top-10 w-52 h-52 rounded-full bg-[#f7ecee]"></div>
-          <div class="absolute right-10 bottom-4 text-[110px] opacity-10 select-none">🪵</div>
-          <span class="relative uppercase tracking-[0.24em] text-[10px] text-[#b9884f]">COLECCIÓN ATELIER · LEÓN, GTO.</span>
-          <h2 class="relative text-4xl sm:text-5xl font-serif text-[#6E121E] leading-tight mt-3">
-            Muebles que nacen<br>del <span class="italic font-light">taller</span>.
-          </h2>
-          <p class="relative text-sm text-stone-500 mt-4 max-w-lg">
-            Piezas de madera sólida, melamina y resina epóxica fabricadas a medida. Compra en línea y sigue cada fase de producción de tu mueble en tiempo real.
+    <!-- Hero -->
+    <section class="bg-gradient-to-br from-[#2d1417] via-[#4a181e] to-[#5b191e] text-white py-16 px-6">
+      <div class="max-w-7xl mx-auto grid md:grid-cols-2 gap-10 items-center">
+        <div>
+          <span class="inline-block px-3 py-1 rounded-full bg-white/15 text-[11px] tracking-widest uppercase mb-4">
+            Carpintería de Autor • León, Guanajuato
+          </span>
+          <h1 class="text-4xl lg:text-5xl font-serif leading-tight mb-4">
+            Muebles hechos a tu medida, con madera real y seguimiento en vivo.
+          </h1>
+          <p class="text-white/80 text-sm lg:text-base mb-8 leading-relaxed">
+            Personaliza tamaño, tono de madera y accesorios directamente en nuestro catálogo digital.
+            <strong>Todos nuestros envíos son gratis</strong> y puedes añadir instalación profesional con nuestro equipo de logística.
           </p>
-          <div class="relative flex flex-wrap items-center gap-3 mt-6">
-            <a href="#catalogo" class="px-5 py-2.5 bg-[#6E121E] text-white text-sm rounded-lg hover:bg-[#5a0e18] shadow-sm">Explorar catálogo</a>
-            <button (click)="irAPedidos()" class="px-5 py-2.5 bg-white border border-stone-200 text-stone-700 text-sm rounded-lg hover:bg-stone-50">Rastrear mi pedido</button>
+          <div class="flex flex-wrap gap-3">
+            <button type="button" (click)="cambiarVista('catalogo')"
+                    class="px-6 py-3 bg-white text-[#5b191e] font-semibold rounded-xl text-sm hover:bg-[#f8f5f4] transition-colors cursor-pointer">
+              Explorar Catálogo y Cotizar →
+            </button>
+            <button type="button" (click)="irASeccionInicio('quienes-somos')"
+                    class="px-6 py-3 border border-white/30 text-white rounded-xl text-sm hover:bg-white/10 transition-colors cursor-pointer">
+              Conocer el Taller
+            </button>
+          </div>
+          <div class="grid grid-cols-3 gap-4 mt-10 pt-6 border-t border-white/15 text-xs">
+            <div><strong class="block text-lg font-serif">Envío $0</strong><span class="text-white/70">Gratis a domicilio</span></div>
+            <div><strong class="block text-lg font-serif">100% A Medida</strong><span class="text-white/70">Tamaño, color y extras</span></div>
+            <div><strong class="block text-lg font-serif">Rastreo Real</strong><span class="text-white/70">Desde taller a tu casa</span></div>
           </div>
         </div>
+        <div class="grid grid-cols-2 gap-4">
+          <img src="/mesa-centro.jpg" alt="Mesa de Parota" class="rounded-2xl shadow-2xl h-56 w-full object-cover">
+          <img src="/closet.jpg" alt="Clóset Modular" class="rounded-2xl shadow-2xl h-56 w-full object-cover mt-6">
+          <img src="/escritorio.jpg" alt="Escritorio" class="rounded-2xl shadow-2xl h-48 w-full object-cover">
+          <img src="/puerta-madera.jpg" alt="Puerta Madera Sólida" class="rounded-2xl shadow-2xl h-48 w-full object-cover mt-6">
+        </div>
+      </div>
+    </section>
 
-        <div class="lg:col-span-2 grid grid-cols-2 gap-4">
-          <div class="bg-[#6E121E] text-white rounded-2xl p-5 flex flex-col justify-between shadow-sm">
-            <span class="text-[10px] tracking-widest opacity-70">HECHO A MANO</span>
-            <div>
-              <strong class="block text-3xl font-serif">100%</strong>
-              <span class="text-[11px] opacity-80">Madera seleccionada y acabados finos</span>
+    <!-- Quiénes Somos -->
+    <section id="quienes-somos" class="max-w-7xl mx-auto px-6 py-16">
+      <div class="grid md:grid-cols-2 gap-12 items-center">
+        <div>
+          <span class="text-xs uppercase tracking-widest text-[#b89b82] font-semibold">Quiénes Somos</span>
+          <h2 class="text-3xl font-serif text-[#5b191e] mt-2 mb-4">Tradición carpintera conectada con tecnología digital</h2>
+          <p class="text-sm text-gray-600 leading-relaxed mb-4">
+            En <strong>Mueblería Atelier</strong> fabricamos mobiliario residencial y corporativo desde nuestro Taller Central en León, Guanajuato.
+            Cada pieza nace a partir de maderas seleccionadas (pino estufado, parota, caoba y melamina de alta densidad) y herrajes industriales.
+          </p>
+          <p class="text-sm text-gray-600 leading-relaxed mb-6">
+            Gracias a nuestra plataforma, puedes configurar las medidas exactas de tu espacio, visualizar un prediseño, conocer tu cotización al instante y dar seguimiento paso a paso mientras nuestro equipo fabrica, barniza y entrega tu mueble.
+          </p>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="p-4 bg-white rounded-xl border border-gray-100 shadow-sm">
+              <strong class="text-[#5b191e] text-sm block mb-1">Maderas Certificadas</strong>
+              <p class="text-xs text-gray-500">Selección manual de tablones y acabados en poliuretano o resina epóxica.</p>
             </div>
-          </div>
-          <div class="bg-white border border-stone-200 rounded-2xl p-5 flex flex-col justify-between shadow-sm">
-            <span class="text-[10px] tracking-widest text-stone-400">TIEMPO PROMEDIO</span>
-            <div>
-              <strong class="block text-3xl font-serif text-[#6E121E]">6–18h</strong>
-              <span class="text-[11px] text-stone-500">Producción artesanal por pieza</span>
+            <div class="p-4 bg-white rounded-xl border border-gray-100 shadow-sm">
+              <strong class="text-[#5b191e] text-sm block mb-1">Envío Gratis + Instalación</strong>
+              <p class="text-xs text-gray-500">Entrega sin costo y opción de montaje profesional en tu domicilio.</p>
             </div>
-          </div>
-          <div class="col-span-2 bg-[#fbf3e9] border border-[#eadcc8] rounded-2xl p-5 flex items-center justify-between gap-4 shadow-sm">
-            <div>
-              <span class="text-[10px] tracking-widest text-[#9a7040]">SEGUIMIENTO KANBAN</span>
-              <strong class="block text-sm text-stone-800 mt-1">Corte → Barnizado → Calidad → Entrega</strong>
-              <span class="text-[11px] text-stone-500">Consulta el avance real de tu pedido.</span>
-            </div>
-            <span class="text-3xl">📐</span>
           </div>
         </div>
-      </section>
+        <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+          <img src="/silla-comedor.jpg" alt="Taller Atelier" class="rounded-xl w-full h-72 object-cover mb-4">
+          <div class="flex justify-between items-center text-xs text-gray-500">
+            <span>Taller Central • León, Gto.</span>
+            <span>★ 5.0 Calidad Artesanal</span>
+          </div>
+        </div>
+      </div>
+    </section>
 
-      <section id="catalogo">
-        <div class="flex flex-wrap justify-between items-end gap-4 mb-4">
+    <!-- Vista previa rápida del Catálogo -->
+    <section class="bg-[#f8f5f4] py-14 px-6">
+      <div class="max-w-7xl mx-auto">
+        <div class="flex justify-between items-end mb-8">
           <div>
-            <span class="uppercase tracking-[0.2em] text-[10px] text-stone-500">CATÁLOGO EN LÍNEA</span>
-            <h3 class="text-2xl font-serif text-[#6E121E] mt-1">Piezas disponibles</h3>
+            <span class="text-xs uppercase tracking-widest text-[#b89b82] font-semibold">Colección Atelier</span>
+            <h2 class="text-3xl font-serif text-gray-800 mt-1">Diseños personalizables</h2>
           </div>
-          <div class="relative w-full sm:w-72">
-            <span class="absolute left-3 top-2.5 text-stone-400">🔍</span>
-            <input type="text" [(ngModel)]="busqueda" placeholder="Buscar mueble o categoría..."
-                   class="w-full pl-9 pr-4 py-2.5 bg-white border border-stone-200 rounded-lg text-sm focus:outline-none focus:border-[#6E121E] shadow-sm">
-          </div>
-        </div>
-
-        <div class="flex flex-wrap gap-2 mb-6">
-          <button *ngFor="let categoria of categorias" (click)="cambiarCategoria(categoria)"
-                  [ngClass]="categoriaActual === categoria ? 'bg-[#6E121E] text-white border-[#6E121E]' : 'bg-white text-stone-600 border-stone-200 hover:border-[#6E121E] hover:text-[#6E121E]'"
-                  class="px-4 py-1.5 text-xs rounded-full border transition-colors cursor-pointer">
-            {{ categoria }}
+          <button type="button" (click)="cambiarVista('catalogo')"
+                  class="text-sm font-semibold text-[#5b191e] hover:underline cursor-pointer">
+            Ver catálogo completo →
           </button>
         </div>
 
-        <div *ngIf="cargando" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          <div *ngFor="let n of [1,2,3]" class="bg-white rounded-2xl border border-stone-200 h-80 animate-pulse"></div>
-        </div>
-
-        <div *ngIf="!cargando" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          <article *ngFor="let producto of productosFiltrados" class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden group hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col">
-            <div class="relative h-48 bg-gradient-to-br from-[#f7ecee] via-[#fbf8f5] to-[#efe6dc] overflow-hidden">
-              <img *ngIf="producto.imagen_url" [src]="producto.imagen_url" [alt]="producto.nombre"
-                   (error)="imagenError(producto)" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
-              <div *ngIf="!producto.imagen_url" class="w-full h-full flex flex-col items-center justify-center text-[#6E121E]/60">
-                <span class="text-5xl">🪑</span>
-                <span class="text-[10px] tracking-widest mt-2">ATELIER · {{ producto.categoria }}</span>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div *ngFor="let prod of productos.slice(0, 3)"
+               class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden flex flex-col">
+            <img [src]="prod.imagen_url || '/mesa-centro.jpg'" [alt]="prod.nombre" class="h-52 w-full object-cover">
+            <div class="p-5 flex-1 flex flex-col justify-between">
+              <div>
+                <span class="text-[10px] uppercase tracking-widest text-[#b89b82]">{{ prod.categoria }}</span>
+                <h3 class="text-lg font-serif text-gray-800 mt-1">{{ prod.nombre }}</h3>
+                <p class="text-xs text-gray-500 mt-1">{{ prod.descripcion }}</p>
               </div>
-              <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/90 backdrop-blur text-[10px] font-semibold text-[#6E121E] border border-white shadow-sm">
-                {{ producto.categoria }}
-              </span>
-              <span *ngIf="producto.requiere_instalacion" class="absolute top-3 right-3 px-2 py-1 rounded-full bg-[#6E121E] text-white text-[9px] font-semibold">Con instalación</span>
-            </div>
-
-            <div class="p-5 flex-1 flex flex-col">
-              <div class="flex items-start justify-between gap-2">
-                <h4 class="text-base font-semibold text-stone-800 leading-snug">{{ producto.nombre }}</h4>
-                <div class="text-right shrink-0">
-                  <div class="flex text-[11px]">
-                    <span *ngFor="let e of estrellas" [ngClass]="e <= producto.calificacion_promedio ? 'text-amber-500' : 'text-stone-300'">★</span>
-                  </div>
-                  <span class="text-[10px] text-stone-400">
-                    {{ producto.total_resenas > 0 ? (producto.calificacion_promedio | number:'1.1-1') + ' (' + producto.total_resenas + ')' : 'Sin reseñas' }}
-                  </span>
-                </div>
-              </div>
-
-              <p class="text-xs text-stone-500 mt-2 leading-relaxed line-clamp-2">{{ producto.descripcion }}</p>
-
-              <div class="flex items-center gap-3 mt-3 text-[10px] text-stone-400">
-                <span>⏱ {{ producto.tiempo_estimado_horas }} h de taller</span>
-                <span>·</span>
-                <span>Hecho a medida</span>
-              </div>
-
-              <div class="flex items-end justify-between gap-3 mt-5 pt-4 border-t border-stone-100">
+              <div class="mt-4 pt-4 border-t border-gray-100 flex items-center justify-between">
                 <div>
-                  <span class="block text-[9px] tracking-widest text-stone-400">PRECIO MXN</span>
-                  <strong class="text-xl text-[#6E121E]">{{ producto.precio_venta | currency:'MXN':'symbol-narrow':'1.0-0' }}</strong>
+                  <span class="text-[10px] text-gray-400 block">Desde</span>
+                  <strong class="text-lg text-[#5b191e]">{{ prod.precio_venta | currency:'MXN':'symbol-narrow':'1.0-0' }}</strong>
                 </div>
-                <button (click)="agregarAlCarrito(producto)" class="px-4 py-2.5 bg-[#6E121E] text-white text-xs font-semibold rounded-lg hover:bg-[#5a0e18] flex items-center gap-1.5 shadow-sm cursor-pointer">
-                  <span>＋</span> Agregar
+                <button type="button" (click)="cambiarVista('catalogo'); abrirPersonalizador(prod)"
+                        class="px-4 py-2 bg-[#5b191e] text-white text-xs font-semibold rounded-lg hover:opacity-95 cursor-pointer">
+                  Personalizar
                 </button>
               </div>
             </div>
-          </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contacto -->
+    <section id="contacto" class="max-w-7xl mx-auto px-6 py-16">
+      <div class="grid md:grid-cols-2 gap-10 bg-white rounded-2xl border border-gray-100 shadow-sm p-8">
+        <div>
+          <span class="text-xs uppercase tracking-widest text-[#b89b82] font-semibold">Contacto</span>
+          <h2 class="text-3xl font-serif text-[#5b191e] mt-1 mb-4">Visítanos o escríbenos</h2>
+          <p class="text-sm text-gray-600 mb-6">
+            ¿Tienes un proyecto especial o quieres ver nuestras muestras de madera en persona? Te atendemos en nuestro taller.
+          </p>
+          <ul class="space-y-3 text-sm text-gray-700">
+            <li><strong class="text-[#5b191e]">Dirección:</strong> Blvd. Adolfo López Mateos #1420, León, Guanajuato.</li>
+            <li><strong class="text-[#5b191e]">Teléfono / WhatsApp:</strong> (477) 100-0003</li>
+            <li><strong class="text-[#5b191e]">Correo:</strong> contacto&#64;ateliercarpinteria.mx</li>
+            <li><strong class="text-[#5b191e]">Horario:</strong> Lunes a Sábado de 9:00 a 19:00 hrs</li>
+          </ul>
         </div>
 
-        <div *ngIf="!cargando && productosFiltrados.length === 0" class="bg-white border border-stone-200 rounded-2xl p-12 text-center">
-          <span class="text-4xl">🪵</span>
-          <p class="text-sm text-stone-500 mt-3">No encontramos piezas con esa búsqueda.</p>
-          <button (click)="busqueda = ''; categoriaActual = 'TODAS'" class="mt-3 text-xs text-[#6E121E] font-semibold hover:underline">Limpiar filtros</button>
-        </div>
-      </section>
+        <form (ngSubmit)="enviarMensajeContacto()" class="space-y-3">
+          <div *ngIf="contactoEnviado" class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs">
+            ¡Mensaje enviado! Nuestro equipo de ventas se pondrá en contacto contigo pronto.
+          </div>
+          <input type="text" [(ngModel)]="contactoNombre" name="cNombre" required placeholder="Tu nombre"
+                 class="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-[#5b191e]">
+          <input type="email" [(ngModel)]="contactoCorreo" name="cCorreo" required placeholder="Tu correo electrónico"
+                 class="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-[#5b191e]">
+          <textarea [(ngModel)]="contactoMensaje" name="cMsg" rows="3" required placeholder="Cuéntanos qué mueble te gustaría fabricar..."
+                    class="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-[#5b191e]"></textarea>
+          <button type="submit"
+                  class="px-6 py-2.5 bg-[#5b191e] text-white rounded-lg text-sm font-semibold hover:opacity-95 cursor-pointer">
+            Enviar Mensaje
+          </button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- VISTA 2: CATALOGO DE MUEBLES                                            -->
+  <!-- ======================================================================= -->
+  <main *ngIf="vistaActiva === 'catalogo'" class="flex-1 max-w-7xl w-full mx-auto px-6 py-8">
+    <div class="flex flex-wrap justify-between items-end gap-4 mb-6">
+      <div>
+        <span class="text-xs uppercase tracking-widest text-[#b89b82] font-semibold">Catálogo Interactivo</span>
+        <h2 class="text-3xl font-serif text-[#5b191e]">Elige un mueble y personalízalo a tu gusto</h2>
+        <p class="text-xs text-gray-500 mt-1">Modifica medidas, color, accesorios e instalación • <strong>Envío gratis en todos los pedidos</strong></p>
+      </div>
+
+      <!-- Filtros por categoría -->
+      <div class="flex flex-wrap gap-2">
+        <button *ngFor="let cat of categorias" type="button" (click)="categoriaSeleccionada = cat"
+                [ngClass]="categoriaSeleccionada === cat ? 'bg-[#5b191e] text-white' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'"
+                class="px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer">
+          {{ cat }}
+        </button>
+      </div>
     </div>
 
-    <!-- ================= MIS PEDIDOS ================= -->
-    <div *ngIf="vista === 'pedidos'">
-      <div class="flex flex-wrap justify-between items-end gap-4 mb-6">
-        <div>
-          <span class="uppercase tracking-[0.2em] text-[10px] text-stone-500">ÁREA DE CLIENTE · RASTREO EN VIVO</span>
-          <h2 class="text-3xl font-serif text-[#6E121E] mt-1">Mis Pedidos</h2>
-          <p class="text-sm text-stone-500 mt-1">
-            {{ cliente?.nombre || 'Cliente Atelier' }} · {{ pedidos.length }} pedido(s) registrados.
-            <span *ngIf="usandoClienteDemo" class="text-amber-600">Modo demostración con la cuenta cliente@gmail.com.</span>
-          </p>
-        </div>
-        <div class="flex items-center gap-2">
-          <span class="inline-flex items-center gap-2 px-3 py-2 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-full text-[11px] font-semibold">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Actualización automática
+    <div *ngIf="cargandoCatalogo" class="text-center py-16 text-sm text-gray-500">Cargando catálogo de muebles...</div>
+
+    <div *ngIf="!cargandoCatalogo" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div *ngFor="let p of productosFiltrados"
+           class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden flex flex-col hover:shadow-md transition-shadow">
+        <div class="relative">
+          <img [src]="p.imagen_url || '/mesa-centro.jpg'" [alt]="p.nombre" class="h-56 w-full object-cover">
+          <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/90 text-[10px] font-semibold text-gray-700">
+            {{ p.categoria }}
           </span>
-          <button (click)="cargarPedidos()" class="px-4 py-2 bg-white border border-stone-200 rounded-lg text-xs text-stone-600 hover:bg-stone-50">↻ Actualizar</button>
+          <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[10px] font-semibold">
+            Envío Gratis
+          </span>
         </div>
-      </div>
 
-      <div *ngIf="cargandoPedidos" class="bg-white border border-stone-200 rounded-2xl p-12 text-center text-sm text-stone-400">
-        Consultando las fases de producción...
-      </div>
+        <div class="p-5 flex-1 flex flex-col justify-between">
+          <div>
+            <div class="flex justify-between items-start gap-2">
+              <h3 class="text-lg font-serif text-gray-800 leading-snug">{{ p.nombre }}</h3>
+              <span class="text-xs text-amber-500 font-semibold shrink-0">★ {{ p.calificacion_promedio }}</span>
+            </div>
+            <p class="text-xs text-gray-500 mt-1.5">{{ p.descripcion }}</p>
 
-      <div *ngIf="!cargandoPedidos && pedidos.length === 0" class="bg-white border border-stone-200 rounded-2xl p-14 text-center">
-        <span class="text-5xl">📦</span>
-        <h3 class="text-xl font-serif text-[#6E121E] mt-4">Aún no tienes pedidos</h3>
-        <p class="text-sm text-stone-500 mt-2">Explora el catálogo y aparta tu primera pieza hecha en el taller.</p>
-        <button (click)="irACatalogo()" class="mt-5 px-5 py-2.5 bg-[#6E121E] text-white text-sm rounded-lg hover:bg-[#5a0e18]">Ver catálogo</button>
-      </div>
-
-      <div class="space-y-6">
-        <article *ngFor="let pedido of pedidos" class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
-          <!-- Cabecera del pedido -->
-          <div class="p-5 border-b border-stone-100 flex flex-wrap justify-between items-center gap-4">
-            <div class="flex items-center gap-4">
-              <div class="w-12 h-12 rounded-xl bg-[#f7ecee] text-[#6E121E] flex items-center justify-center text-lg">🧾</div>
-              <div>
-                <div class="flex items-center gap-2">
-                  <strong class="text-base text-stone-800">Pedido #{{ pedido.id_pedido }}</strong>
-                  <span class="px-2 py-0.5 rounded-full text-[9px] font-semibold border"
-                        [ngClass]="pedido.estado_pedido === 'Pagado' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-stone-100 text-stone-600 border-stone-200'">
-                    {{ pedido.estado_pedido }}
-                  </span>
-                </div>
-                <span class="text-[11px] text-stone-400">{{ pedido.fecha_pedido }} · {{ pedido.total_articulos }} artículo(s)</span>
+            <!-- Medidas aclaradas: Largo, Ancho y Alto -->
+            <div class="mt-3 text-[11px] text-gray-600 bg-[#fcfbfa] p-2.5 rounded-lg border border-gray-100 space-y-1">
+              <div class="font-semibold text-[#5b191e]">Medidas base:</div>
+              <div class="flex flex-wrap gap-x-3 gap-y-0.5">
+                <span>Largo: <strong>{{ p.largo_base_cm }} cm</strong></span>
+                <span>Ancho: <strong>{{ p.ancho_base_cm }} cm</strong></span>
+                <span>Alto: <strong>{{ p.alto_base_cm }} cm</strong></span>
               </div>
-            </div>
-            <div class="text-right">
-              <span class="block text-[9px] tracking-widest text-stone-400">TOTAL PAGADO</span>
-              <strong class="text-lg text-[#6E121E]">{{ pedido.total | currency:'MXN':'symbol-narrow':'1.0-0' }}</strong>
+              <div>Color base: <strong>{{ p.color_base }}</strong></div>
             </div>
           </div>
 
-          <!-- Progreso general -->
-          <div class="px-5 py-5 bg-[#fbf8f5] border-b border-stone-100">
-            <div class="flex justify-between items-center mb-3">
-              <span class="text-[10px] tracking-widest text-stone-400">FASE GENERAL DEL PEDIDO</span>
-              <span class="text-[11px] font-semibold text-[#6E121E]">{{ pedido.fase_general }}</span>
+          <div class="mt-5 pt-4 border-t border-gray-100 flex items-center justify-between">
+            <div>
+              <span class="text-[10px] text-gray-400 block">Precio base</span>
+              <strong class="text-xl text-[#5b191e]">{{ p.precio_venta | currency:'MXN':'symbol-narrow':'1.0-0' }}</strong>
             </div>
-            <div class="flex items-center">
-              <ng-container *ngFor="let fase of fases; let i = index">
-                <div class="flex flex-col items-center min-w-16">
-                  <span class="w-5 h-5 rounded-full flex items-center justify-center text-[9px] text-white font-bold"
-                        [ngClass]="colorFase(pedido.fase_general_indice, i)">{{ i < pedido.fase_general_indice ? '✓' : i + 1 }}</span>
-                  <span class="text-[9px] mt-1.5 text-center hidden sm:block"
-                        [ngClass]="i <= pedido.fase_general_indice ? 'text-stone-700 font-semibold' : 'text-stone-400'">{{ fase }}</span>
-                </div>
-                <div *ngIf="i < fases.length - 1" class="flex-1 h-0.5 mx-1 rounded"
-                     [ngClass]="i < pedido.fase_general_indice ? 'bg-[#6E121E]' : 'bg-stone-200'"></div>
-              </ng-container>
-            </div>
-            <div class="mt-2 h-1.5 rounded-full bg-stone-200 overflow-hidden sm:hidden">
-              <div class="h-full bg-[#6E121E] rounded-full" [style.width.%]="pedido.progreso_general"></div>
-            </div>
+            <button type="button" (click)="abrirPersonalizador(p)"
+                    class="px-4 py-2.5 bg-[#5b191e] text-white text-xs font-semibold rounded-xl hover:opacity-95 cursor-pointer">
+              Personalizar y Cotizar
+            </button>
           </div>
-
-          <!-- Artículos -->
-          <div class="divide-y divide-stone-100">
-            <div *ngFor="let item of pedido.items" class="p-5">
-              <div class="flex flex-wrap md:flex-nowrap gap-4">
-                <div class="w-20 h-20 rounded-xl bg-gradient-to-br from-[#f7ecee] to-[#efe6dc] flex items-center justify-center shrink-0 overflow-hidden">
-                  <img *ngIf="item.imagen_url" [src]="item.imagen_url" [alt]="item.producto"
-                       (error)="item.imagen_url = null" class="w-full h-full object-cover">
-                  <span *ngIf="!item.imagen_url" class="text-3xl">🪑</span>
-                </div>
-
-                <div class="flex-1 min-w-0">
-                  <div class="flex flex-wrap justify-between gap-2">
-                    <div>
-                      <strong class="text-sm text-stone-800">{{ item.producto }}</strong>
-                      <span class="block text-[11px] text-stone-400">{{ item.categoria }} · {{ item.cantidad }} pieza(s) · {{ item.horas_invertidas }} h invertidas</span>
-                    </div>
-                    <span class="text-sm font-semibold text-stone-800">{{ item.subtotal | currency:'MXN':'symbol-narrow':'1.0-0' }}</span>
-                  </div>
-
-                  <!-- Progreso por pieza -->
-                  <div class="mt-3 flex items-center gap-3">
-                    <div class="flex-1 h-2 rounded-full bg-stone-100 overflow-hidden">
-                      <div class="h-full rounded-full transition-all"
-                           [ngClass]="item.fase_kanban === 'Terminado' ? 'bg-emerald-500' : 'bg-[#b9884f]'"
-                           [style.width.%]="item.progreso_porcentaje"></div>
-                    </div>
-                    <span class="text-[10px] font-semibold px-2 py-1 rounded-full"
-                          [ngClass]="item.fase_kanban === 'Terminado' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'">
-                      {{ item.fase_kanban }}
-                    </span>
-                  </div>
-
-                  <!-- Reseña -->
-                  <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
-                    <div *ngIf="item.calificacion_cliente" class="flex items-center gap-2 text-[11px] text-stone-500">
-                      <span class="flex text-amber-500">
-                        <span *ngFor="let e of estrellas" [ngClass]="e <= item.calificacion_cliente ? 'text-amber-500' : 'text-stone-300'">★</span>
-                      </span>
-                      <span class="italic" *ngIf="item.comentario_resena">“{{ item.comentario_resena }}”</span>
-                    </div>
-                    <span *ngIf="!item.calificacion_cliente && !item.puede_resenar" class="text-[10px] text-stone-400">
-                      La reseña se habilita cuando la pieza esté terminada.
-                    </span>
-
-                    <button *ngIf="item.puede_resenar" (click)="abrirResena(item)"
-                            class="px-3 py-1.5 text-[11px] rounded-lg border font-semibold"
-                            [ngClass]="item.calificacion_cliente ? 'bg-white text-stone-600 border-stone-200 hover:bg-stone-50' : 'bg-[#6E121E] text-white border-[#6E121E] hover:bg-[#5a0e18]'">
-                      {{ item.calificacion_cliente ? 'Editar reseña' : '★ Calificar y reseñar' }}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </article>
+        </div>
       </div>
     </div>
   </main>
 
-  <footer class="border-t border-stone-200 bg-white py-6 mt-6">
-    <div class="max-w-7xl mx-auto px-5 sm:px-8 flex flex-wrap justify-between items-center gap-3 text-[11px] text-stone-400">
-      <span>© 2026 Atelier · Carpintería y Mueblería MaderaFina · León, Gto.</span>
-      <span>PWA · Catálogo, carrito y rastreo de producción en tiempo real.</span>
-    </div>
-  </footer>
-
-  <!-- ================= DRAWER DEL CARRITO ================= -->
-  <div *ngIf="carritoAbierto" class="fixed inset-0 z-50">
-    <div class="absolute inset-0 bg-stone-900/40 backdrop-blur-sm" (click)="cerrarCarrito()"></div>
-
-    <aside class="absolute right-0 top-0 h-full w-full max-w-md bg-white shadow-2xl flex flex-col" (click)="$event.stopPropagation()">
-      <div class="p-5 border-b border-stone-200 flex justify-between items-center">
+  <!-- ======================================================================= -->
+  <!-- MODAL PERSONALIZADOR + PREDISEÑO VISUAL (SIN ANIMACION DE ZOOM/ESCALA)  -->
+  <!-- ======================================================================= -->
+  <div *ngIf="productoEditando" class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[92vh] overflow-y-auto shadow-2xl">
+      <div class="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex justify-between items-center z-10">
         <div>
-          <span class="text-[10px] tracking-widest text-stone-400">TU SELECCIÓN</span>
-          <h3 class="text-xl font-serif text-[#6E121E]">Carrito de compra</h3>
+          <span class="text-[10px] uppercase tracking-widest text-[#b89b82] font-semibold">Personalizador Atelier</span>
+          <h3 class="text-xl font-serif text-[#5b191e]">{{ productoEditando.nombre }}</h3>
         </div>
-        <button (click)="cerrarCarrito()" class="w-9 h-9 rounded-full border border-stone-200 text-stone-500 hover:bg-stone-50">✕</button>
+        <button type="button" (click)="cerrarPersonalizador()"
+                class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-[#5b191e] font-bold cursor-pointer">✕</button>
       </div>
 
-      <div class="flex-1 overflow-y-auto p-5 space-y-4">
-        <div *ngIf="carrito.length === 0" class="h-full flex flex-col items-center justify-center text-center">
-          <span class="text-5xl">🛒</span>
-          <p class="text-sm text-stone-500 mt-3">Tu carrito está vacío.</p>
-          <button (click)="cerrarCarrito()" class="mt-3 text-xs text-[#6E121E] font-semibold hover:underline">Seguir explorando</button>
-        </div>
+      <div class="grid lg:grid-cols-2 gap-6 p-6">
 
-        <div *ngFor="let item of carrito" class="flex gap-3 p-3 rounded-xl border border-stone-200 bg-[#fbf8f5]">
-          <div class="w-16 h-16 rounded-lg bg-white border border-stone-200 flex items-center justify-center shrink-0 overflow-hidden">
-            <img *ngIf="item.imagen_url" [src]="item.imagen_url" [alt]="item.nombre"
-                 (error)="item.imagen_url = null" class="w-full h-full object-cover">
-            <span *ngIf="!item.imagen_url" class="text-2xl">🪑</span>
-          </div>
-          <div class="flex-1 min-w-0">
-            <div class="flex justify-between gap-2">
-              <strong class="text-xs text-stone-800 leading-snug">{{ item.nombre }}</strong>
-              <button (click)="quitarDelCarrito(item)" class="text-stone-400 hover:text-red-500 text-xs">✕</button>
+        <!-- COLUMNA IZQUIERDA: PREDISEÑO FIJO (SIN AGRANDAR NI ACHICAR LA IMAGEN) -->
+        <div class="space-y-4">
+          <div class="relative rounded-2xl overflow-hidden bg-[#f8f5f4] border border-gray-200 p-4 flex flex-col items-center justify-center min-h-[340px]">
+            <span class="absolute top-3 left-3 z-10 px-2.5 py-1 rounded-full bg-black/70 text-white text-[10px] tracking-wide">
+              PREDISEÑO VISUAL EN VIVO
+            </span>
+
+            <!-- Foto fija según color + combinación de accesorios -->
+            <div class="relative rounded-xl overflow-hidden shadow-lg w-full max-w-sm">
+              <img [src]="imagenPersonalizadaActual()"
+                   [alt]="productoEditando.nombre"
+                   class="w-full h-64 object-cover">
+              <div *ngIf="!tieneImagenRealCombinacion()"
+                   class="absolute inset-0 pointer-events-none"
+                   [style.background-color]="obtenerHexColor(colorSeleccionado)"
+                   style="mix-blend-mode: multiply; opacity: 0.28;"></div>
             </div>
-            <span class="text-[10px] text-stone-400">{{ item.categoria }}</span>
-            <div class="flex justify-between items-center mt-2">
-              <div class="flex items-center border border-stone-200 rounded-lg bg-white">
-                <button (click)="disminuir(item)" class="w-7 h-7 text-stone-600 hover:bg-stone-50 rounded-l-lg">−</button>
-                <span class="w-7 text-center text-xs font-semibold">{{ item.cantidad }}</span>
-                <button (click)="aumentar(item)" class="w-7 h-7 text-stone-600 hover:bg-stone-50 rounded-r-lg">＋</button>
+
+            <!-- Desglose explícito de Largo, Ancho y Alto -->
+            <div class="mt-5 w-full bg-white border border-gray-200 rounded-xl p-3 text-xs">
+              <div class="text-[10px] uppercase tracking-wider text-gray-400 font-semibold mb-1.5 text-center">
+                Medidas exactas de tu mueble ({{ tamanoEtiqueta }})
               </div>
-              <strong class="text-xs text-[#6E121E]">{{ item.precio_venta * item.cantidad | currency:'MXN':'symbol-narrow':'1.0-0' }}</strong>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="p-1.5 rounded-lg bg-[#fcfbfa] border border-gray-100">
+                  <span class="block text-[10px] text-gray-500">Largo</span>
+                  <strong class="text-sm text-[#5b191e]">{{ dimensionAjustada(productoEditando.largo_base_cm) }} cm</strong>
+                </div>
+                <div class="p-1.5 rounded-lg bg-[#fcfbfa] border border-gray-100">
+                  <span class="block text-[10px] text-gray-500">Ancho</span>
+                  <strong class="text-sm text-[#5b191e]">{{ dimensionAjustada(productoEditando.ancho_base_cm) }} cm</strong>
+                </div>
+                <div class="p-1.5 rounded-lg bg-[#fcfbfa] border border-gray-100">
+                  <span class="block text-[10px] text-gray-500">Alto</span>
+                  <strong class="text-sm text-[#5b191e]">{{ dimensionAjustada(productoEditando.alto_base_cm) }} cm</strong>
+                </div>
+              </div>
+              <div class="mt-2.5 flex flex-wrap justify-center gap-2 text-[11px]">
+                <span class="px-3 py-1 rounded-full bg-[#fcfbfa] border border-gray-200 font-semibold flex items-center gap-1.5">
+                  <span class="w-3 h-3 rounded-full border border-gray-300 inline-block" [style.background-color]="obtenerHexColor(colorSeleccionado)"></span>
+                  {{ colorSeleccionado }}
+                </span>
+                <span *ngIf="requiereInstalacion" class="px-3 py-1 rounded-full bg-[#5b191e] text-white font-semibold">
+                  Con Instalación
+                </span>
+              </div>
             </div>
+          </div>
+
+          <!-- Resumen de Cotización -->
+          <div class="bg-[#fcfbfa] border border-gray-200 rounded-2xl p-5" *ngIf="cotizacionActual">
+            <h4 class="text-sm font-semibold text-[#5b191e] mb-3">Cotización Instantánea</h4>
+            <div class="space-y-2 text-xs text-gray-600">
+              <div class="flex justify-between">
+                <span>Mueble ({{ tamanoEtiqueta }} × {{ cantidadPersonalizar }})</span>
+                <strong>{{ (cotizacionActual.precio_base_ajustado * cantidadPersonalizar) | currency:'MXN':'symbol-narrow':'1.2-2' }}</strong>
+              </div>
+              <div class="flex justify-between" *ngIf="cotizacionActual.precio_accesorios > 0">
+                <span>Accesorios adicionales ({{ cotizacionActual.accesorios.length }})</span>
+                <strong>+ {{ cotizacionActual.precio_accesorios | currency:'MXN':'symbol-narrow':'1.2-2' }}</strong>
+              </div>
+              <div class="flex justify-between text-emerald-700">
+                <span>Envío a domicilio</span>
+                <strong>GRATIS ($0.00)</strong>
+              </div>
+              <div class="flex justify-between" *ngIf="cotizacionActual.requiere_instalacion">
+                <span>Instalación por equipo de Logística</span>
+                <strong>+ {{ cotizacionActual.costo_instalacion | currency:'MXN':'symbol-narrow':'1.2-2' }}</strong>
+              </div>
+              <div class="pt-3 mt-2 border-t border-gray-200 flex justify-between items-center text-base">
+                <strong class="text-gray-800">Total Cotizado:</strong>
+                <strong class="text-2xl font-serif text-[#5b191e]">
+                  {{ cotizacionActual.total_item | currency:'MXN':'symbol-narrow':'1.2-2' }}
+                </strong>
+              </div>
+            </div>
+
+            <button *ngIf="puedeComprar" type="button" (click)="aceptarCotizacionYAgregar()" [disabled]="cargandoCotizacion"
+                    class="w-full mt-4 py-3 bg-[#5b191e] text-white rounded-xl text-sm font-semibold hover:opacity-95 transition-colors cursor-pointer">
+              Aceptar Cotización y Mandar al Carrito →
+            </button>
           </div>
         </div>
 
-        <div *ngIf="carrito.length > 0" class="pt-2">
-          <label class="block text-xs text-stone-500 mb-1">Dirección de entrega *</label>
-          <textarea [(ngModel)]="direccion" rows="3" placeholder="Calle, número, colonia, ciudad y referencias"
-                    class="w-full px-3 py-2.5 border border-stone-200 rounded-lg text-sm focus:outline-none focus:border-[#6E121E] bg-white resize-none"></textarea>
-          <p class="text-[10px] text-stone-400 mt-1">La dirección se guardará en tu perfil de cliente al confirmar el pedido.</p>
-        </div>
-      </div>
+        <!-- COLUMNA DERECHA: CONTROLES DE PERSONALIZACION -->
+        <div class="space-y-5">
 
-      <div class="p-5 border-t border-stone-200 bg-white">
-        <div class="flex justify-between text-sm mb-2">
-          <span class="text-stone-500">Cliente</span>
-          <span class="font-medium text-stone-700">{{ cliente?.nombre || 'Ana Cliente' }}</span>
-        </div>
-        <div class="flex justify-between text-sm mb-3">
-          <span class="text-stone-500">Subtotal ({{ carritoCantidad }} artículos)</span>
-          <strong class="text-[#6E121E]">{{ carritoTotal | currency:'MXN':'symbol-narrow':'1.0-0' }}</strong>
-        </div>
-        <div class="rounded-lg bg-[#fbf8f5] border border-stone-200 px-3 py-2 text-[10px] text-stone-500 mb-4">
-          Producción a medida · El pedido se crea como <strong>Pagado</strong> y entra al Kanban en fase <strong>Pendiente</strong>.
-        </div>
-        <button (click)="finalizarCompra()" [disabled]="procesandoCheckout || carrito.length === 0"
-                class="w-full py-3 bg-[#6E121E] text-white text-sm font-semibold rounded-lg hover:bg-[#5a0e18] disabled:opacity-50 shadow-sm">
-          {{ procesandoCheckout ? 'Procesando pedido...' : 'Confirmar pedido · ' + (carritoTotal | currency:'MXN':'symbol-narrow':'1.0-0') }}
-        </button>
-      </div>
-    </aside>
-  </div>
+          <!-- 1. Tamaño -->
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">
+              1. Tamaño y Escala ({{ tamanoEtiqueta }})
+            </label>
+            <div class="flex flex-wrap gap-1.5 mb-3">
+              <button *ngFor="let t of tamanosPredefinidos" type="button"
+                      (click)="seleccionarTamanoPredefinido(t.etiqueta, t.factor)"
+                      [ngClass]="factorTamano === t.factor ? 'bg-[#5b191e] text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'"
+                      class="px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors">
+                {{ t.etiqueta }}
+              </button>
+            </div>
+            <input type="range" min="0.7" max="2.0" step="0.1" [(ngModel)]="factorTamano"
+                   (change)="alCambiarSliderTamano()" class="w-full accent-[#5b191e]">
+            <div class="flex justify-between text-[10px] text-gray-400">
+              <span>70% (Más compacto)</span>
+              <span>100% (Base)</span>
+              <span>200% (Doble tamaño)</span>
+            </div>
+          </div>
 
-  <!-- ================= MODAL DE RESEÑA ================= -->
-  <div *ngIf="modalResenaAbierto" class="fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl border border-stone-200 w-full max-w-md p-6">
-      <div class="flex justify-between items-start mb-4">
-        <div>
-          <span class="text-[10px] tracking-widest text-stone-400">PIEZA TERMINADA</span>
-          <h3 class="text-xl font-serif text-[#6E121E] mt-1">Califica tu mueble</h3>
-          <p class="text-xs text-stone-500 mt-1">{{ resena.producto }}</p>
+          <!-- 2. Color (Máximo 3 colores exclusivos del producto) -->
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">
+              2. Color y Acabado de Madera ({{ coloresDelProducto.length }} opciones)
+            </label>
+            <div class="grid grid-cols-3 gap-2">
+              <button *ngFor="let c of coloresDelProducto" type="button" (click)="seleccionarColor(c.nombre)"
+                      [ngClass]="colorSeleccionado === c.nombre ? 'border-[#5b191e] bg-[#5b191e]/5 ring-1 ring-[#5b191e]' : 'border-gray-200 bg-white'"
+                      class="p-2.5 rounded-xl border flex items-center gap-2 text-left text-xs cursor-pointer transition-all">
+                <span class="w-5 h-5 rounded-full border border-gray-300 shrink-0" [style.background-color]="c.hex"></span>
+                <span class="truncate font-medium">{{ c.nombre }}</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 3. Accesorios (Máximo 3 accesorios exclusivos del producto, con fotografía) -->
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">
+              3. Accesorios Compatibles ({{ accesoriosDelProducto.length }} opciones)
+            </label>
+            <div class="space-y-2">
+              <label *ngFor="let a of accesoriosDelProducto"
+                     [ngClass]="accesorioActivo(a.id_accesorio) ? 'border-[#5b191e] bg-[#5b191e]/5' : 'border-gray-200'"
+                     class="flex items-center justify-between p-2.5 rounded-xl border cursor-pointer text-xs transition-all">
+                <div class="flex items-center gap-2.5">
+                  <input type="checkbox" [checked]="accesorioActivo(a.id_accesorio)"
+                         (change)="toggleAccesorio(a.id_accesorio)" class="accent-[#5b191e]">
+                  <img *ngIf="a.imagen_url" [src]="a.imagen_url" [alt]="a.nombre"
+                       class="w-10 h-10 rounded-lg object-cover border border-gray-200 shrink-0">
+                  <div>
+                    <strong class="block text-gray-800">{{ a.nombre }}</strong>
+                    <span class="text-[10px] text-gray-500">{{ a.descripcion }}</span>
+                  </div>
+                </div>
+                <strong class="text-[#5b191e] shrink-0 ml-2">+ {{ a.precio_extra | currency:'MXN':'symbol-narrow':'1.0-0' }}</strong>
+              </label>
+            </div>
+          </div>
+
+          <!-- 4. Instalación y Cantidad -->
+          <div class="grid sm:grid-cols-2 gap-3 pt-2 border-t border-gray-100">
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-gray-200 bg-[#fcfbfa] cursor-pointer text-xs">
+              <input type="checkbox" [(ngModel)]="requiereInstalacion" (change)="recalcularCotizacion()"
+                     class="mt-0.5 accent-[#5b191e]">
+              <div>
+                <strong class="block text-gray-800">Instalación por Logística</strong>
+                <span class="text-[11px] text-gray-500">
+                  + {{ productoEditando.costo_instalacion | currency:'MXN':'symbol-narrow':'1.0-0' }} por mueble (Envío es GRATIS)
+                </span>
+              </div>
+            </label>
+
+            <div class="p-3 rounded-xl border border-gray-200 bg-[#fcfbfa]">
+              <label class="block text-xs font-semibold text-gray-700 mb-1">Cantidad de piezas</label>
+              <input type="number" min="1" max="20" [(ngModel)]="cantidadPersonalizar" (change)="recalcularCotizacion()"
+                     class="w-full px-3 py-1.5 border border-gray-200 rounded-lg text-sm bg-white">
+            </div>
+          </div>
+
         </div>
-        <button (click)="modalResenaAbierto = false" class="text-stone-400 hover:text-stone-700">✕</button>
-      </div>
-
-      <div class="text-center py-3">
-        <div class="flex justify-center gap-2">
-          <button *ngFor="let e of estrellas" (click)="resena.calificacion = e"
-                  class="text-4xl transition-transform hover:scale-110"
-                  [ngClass]="e <= resena.calificacion ? 'text-amber-500' : 'text-stone-300'">★</button>
-        </div>
-        <span class="text-xs text-stone-500 mt-2 block">{{ resena.calificacion }} de 5 estrellas</span>
-      </div>
-
-      <label class="block text-xs text-stone-500 mb-1 mt-3">Cuéntanos sobre el acabado, la madera y la entrega</label>
-      <textarea [(ngModel)]="resena.comentario" rows="4" placeholder="Ej. Excelente acabado en la madera y puntualidad en la entrega..."
-                class="w-full px-3 py-2.5 border border-stone-200 rounded-lg text-sm focus:outline-none focus:border-[#6E121E] resize-none"></textarea>
-
-      <div class="flex justify-end gap-3 mt-5">
-        <button (click)="modalResenaAbierto = false" class="px-4 py-2.5 text-sm text-stone-600 hover:bg-stone-100 rounded-lg">Cancelar</button>
-        <button (click)="enviarResena()" [disabled]="guardandoResena"
-                class="px-4 py-2.5 text-sm bg-[#6E121E] text-white rounded-lg hover:bg-[#5a0e18] disabled:opacity-50">
-          {{ guardandoResena ? 'Guardando...' : 'Publicar reseña' }}
-        </button>
       </div>
     </div>
   </div>
+
+  <!-- ======================================================================= -->
+  <!-- VISTA 3: CARRITO DE COMPRAS Y PAGO CON TARJETA FICTICIA                 -->
+  <!-- ======================================================================= -->
+  <main *ngIf="vistaActiva === 'carrito' && puedeComprar" class="flex-1 max-w-5xl w-full mx-auto px-6 py-8">
+    <div class="flex justify-between items-center mb-6">
+      <div>
+        <span class="text-xs uppercase tracking-widest text-[#b89b82] font-semibold">Resumen de Compra</span>
+        <h2 class="text-3xl font-serif text-[#5b191e]">Tu Carrito de Compras</h2>
+      </div>
+      <button type="button" (click)="cambiarVista('catalogo')"
+              class="text-xs font-semibold text-[#5b191e] hover:underline cursor-pointer">
+        + Agregar otro mueble
+      </button>
+    </div>
+
+    <div *ngIf="carrito.length === 0" class="bg-white rounded-2xl border border-gray-100 p-12 text-center">
+      <p class="text-gray-500 text-sm mb-4">Aún no tienes muebles cotizados en tu carrito.</p>
+      <button type="button" (click)="cambiarVista('catalogo')"
+              class="px-6 py-2.5 bg-[#5b191e] text-white rounded-xl text-sm font-semibold cursor-pointer">
+        Ir al Catálogo
+      </button>
+    </div>
+
+    <div *ngIf="carrito.length > 0" class="grid lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-2 space-y-4">
+        <div *ngFor="let item of carrito; let i = index"
+             class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex flex-col sm:flex-row gap-4">
+          <img [src]="item.imagen_url || '/mesa-centro.jpg'" [alt]="item.producto_nombre"
+               class="w-full sm:w-28 h-28 object-cover rounded-xl shrink-0">
+          <div class="flex-1">
+            <div class="flex justify-between items-start">
+              <h3 class="font-serif text-lg text-gray-800">{{ item.producto_nombre }}</h3>
+              <button type="button" (click)="quitarItemCarrito(i)"
+                      class="text-xs text-red-600 hover:underline cursor-pointer">Quitar</button>
+            </div>
+            <div class="text-xs text-gray-500 mt-1 space-y-0.5">
+              <p>Tamaño: <strong>{{ item.tamano_seleccionado }}</strong> • Color: <strong>{{ item.color_seleccionado }}</strong> • Cant: <strong>{{ item.cantidad }}</strong></p>
+              <p *ngIf="item.accesorios?.length">Accesorios: {{ item.accesorios.length }} seleccionado(s)</p>
+              <p>Envío: <strong class="text-emerald-700">GRATIS</strong> • Instalación: <strong>{{ item.requiere_instalacion ? ('Sí (+$' + item.costo_instalacion + ')') : 'No' }}</strong></p>
+            </div>
+            <div class="mt-2 text-right font-bold text-[#5b191e]">
+              {{ item.total_item | currency:'MXN':'symbol-narrow':'1.2-2' }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 h-fit">
+        <h3 class="font-serif text-xl text-gray-800 mb-4">Total a Pagar</h3>
+        <div class="space-y-2 text-sm text-gray-600">
+          <div class="flex justify-between">
+            <span>Muebles y accesorios</span>
+            <strong>{{ subtotalCarrito | currency:'MXN':'symbol-narrow':'1.2-2' }}</strong>
+          </div>
+          <div class="flex justify-between text-emerald-700">
+            <span>Envío a domicilio</span>
+            <strong>GRATIS</strong>
+          </div>
+          <div class="flex justify-between">
+            <span>Instalación</span>
+            <strong>{{ totalInstalacionCarrito | currency:'MXN':'symbol-narrow':'1.2-2' }}</strong>
+          </div>
+          <div class="pt-3 mt-3 border-t border-gray-200 flex justify-between text-lg">
+            <strong>Total</strong>
+            <strong class="text-[#5b191e]">{{ totalCarrito | currency:'MXN':'symbol-narrow':'1.2-2' }}</strong>
+          </div>
+        </div>
+
+        <button type="button" (click)="abrirModalPago()"
+                class="w-full mt-5 py-3 bg-[#5b191e] text-white rounded-xl text-sm font-semibold hover:opacity-95 cursor-pointer">
+          Pagar Pedido
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL DE PAGO CON TARJETA FICTICIA -->
+  <div *ngIf="mostrarModalPago && puedeComprar" class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-xl font-serif text-[#5b191e]">Pago Seguro con Tarjeta</h3>
+        <button type="button" (click)="mostrarModalPago = false" class="text-gray-400 hover:text-gray-600 cursor-pointer">✕</button>
+      </div>
+      <p class="text-xs text-gray-500 mb-4">
+        Ingresa datos de tarjeta ficticios para confirmar tu compra de <strong>{{ totalCarrito | currency:'MXN':'symbol-narrow':'1.2-2' }}</strong>.
+      </p>
+
+      <button type="button" (click)="llenarTarjetaDemo()"
+              class="w-full mb-4 py-1.5 text-xs bg-[#f8f5f4] text-[#5b191e] font-semibold rounded-lg hover:bg-gray-200 cursor-pointer">
+        Llenar datos de tarjeta ficticia de prueba
+      </button>
+
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs text-gray-500 mb-1">Dirección de entrega *</label>
+          <input type="text" [(ngModel)]="direccionEntrega" placeholder="Calle, número, colonia, León Gto."
+                 class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm">
+        </div>
+        <div>
+          <label class="block text-xs text-gray-500 mb-1">Nombre en la tarjeta *</label>
+          <input type="text" [(ngModel)]="tarjetaTitular" placeholder="Nombre del titular"
+                 class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm">
+        </div>
+        <div>
+          <label class="block text-xs text-gray-500 mb-1">Número de tarjeta (16 dígitos) *</label>
+          <input type="text" [(ngModel)]="tarjetaNumero" maxlength="19" placeholder="4532 8910 2345 4242"
+                 class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm font-mono">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">Vencimiento (MM/AA) *</label>
+            <input type="text" [(ngModel)]="tarjetaExp" maxlength="5" placeholder="08/29"
+                   class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm">
+          </div>
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">CVV *</label>
+            <input type="password" [(ngModel)]="tarjetaCvv" maxlength="4" placeholder="123"
+                   class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm">
+          </div>
+        </div>
+      </div>
+
+      <button type="button" (click)="confirmarPagoFicticio()" [disabled]="procesandoPago"
+              class="w-full mt-5 py-3 bg-[#5b191e] text-white rounded-xl text-sm font-semibold hover:opacity-95 cursor-pointer">
+        {{ procesandoPago ? 'Procesando pago...' : 'Confirmar y Pagar Ahora' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- VISTA 4: MIS PEDIDOS (RASTREO EN TIEMPO REAL Y RESENAS)                 -->
+  <!-- ======================================================================= -->
+  <main *ngIf="vistaActiva === 'pedidos' && puedeComprar" class="flex-1 max-w-6xl w-full mx-auto px-6 py-8">
+    <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
+      <div>
+        <span class="text-xs uppercase tracking-widest text-[#b89b82] font-semibold">Seguimiento en Vivo</span>
+        <h2 class="text-3xl font-serif text-[#5b191e]">Mis Pedidos y Reseñas</h2>
+      </div>
+      <button type="button" (click)="cargarMisPedidos()"
+              class="px-4 py-2 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-[#5b191e] hover:bg-gray-50 cursor-pointer flex items-center gap-2">
+        <svg class="w-4 h-4 text-[#5b191e]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+        </svg>
+        <span>Actualizar Estatus</span>
+      </button>
+    </div>
+
+    <div *ngIf="cargandoPedidos" class="text-center py-12 text-sm text-gray-500">Consultando estatus de tus pedidos...</div>
+
+    <div *ngIf="!cargandoPedidos && misPedidos.length === 0" class="bg-white rounded-2xl border border-gray-100 p-10 text-center text-sm text-gray-500">
+      Todavía no tienes pedidos registrados con esta cuenta.
+    </div>
+
+    <div class="space-y-6">
+      <div *ngFor="let ped of misPedidos" class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+        <div class="flex flex-wrap justify-between items-center gap-2 pb-4 border-b border-gray-100">
+          <div>
+            <strong class="text-lg font-serif text-gray-800">Pedido #{{ ped.id_pedido }}</strong>
+            <span class="text-xs text-gray-400 ml-2">{{ ped.fecha_pedido }}</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-[#5b191e]/10 text-[#5b191e]">
+              {{ etiquetaAmigableEstado(ped.estado_pedido) }}
+            </span>
+            <strong class="text-base text-gray-800">{{ ped.total | currency:'MXN':'symbol-narrow':'1.2-2' }}</strong>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-5 gap-2 my-5 text-center text-[11px]">
+          <div *ngFor="let step of [
+              { n: 1, label: 'Almacén / Insumos' },
+              { n: 2, label: 'En Producción' },
+              { n: 3, label: 'Listo Envío' },
+              { n: 4, label: 'En Ruta / Inst.' },
+              { n: 5, label: 'Entregado' }
+            ]" class="flex flex-col items-center">
+            <div [ngClass]="pasoEstatusPedido(ped.estado_pedido) >= step.n ? 'bg-[#5b191e] text-white' : 'bg-gray-200 text-gray-500'"
+                 class="w-7 h-7 rounded-full flex items-center justify-center font-bold mb-1">
+              {{ step.n }}
+            </div>
+            <span [ngClass]="pasoEstatusPedido(ped.estado_pedido) >= step.n ? 'text-[#5b191e] font-semibold' : 'text-gray-400'">
+              {{ step.label }}
+            </span>
+          </div>
+        </div>
+
+        <div class="space-y-3 mt-4">
+          <div *ngFor="let it of ped.items" class="p-4 rounded-xl bg-[#fcfbfa] border border-gray-100">
+            <div class="flex flex-wrap justify-between items-center gap-3">
+              <div class="flex items-center gap-3">
+                <img [src]="it.imagen_url || '/mesa-centro.jpg'" [alt]="it.producto_nombre" class="w-14 h-14 rounded-lg object-cover">
+                <div>
+                  <strong class="text-sm text-gray-800">{{ it.producto_nombre }} (×{{ it.cantidad }})</strong>
+                  <p class="text-xs text-gray-500">
+                    {{ it.tamano_seleccionado }} • {{ it.color_seleccionado }} • Taller: <strong>{{ it.fase_kanban }}</strong>
+                  </p>
+
+                  <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[10px]">
+                    <span class="px-2 py-0.5 rounded-full font-semibold"
+                          [ngClass]="(it.fase_kanban === 'Corte y Armado' || it.fase_kanban === 'Barnizado y Secado' || it.fase_kanban === 'Control Calidad' || it.fase_kanban === 'Terminado')
+                            ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-400'">
+                      1. Corte y Armado
+                    </span>
+                    <span class="text-gray-300">→</span>
+                    <span class="px-2 py-0.5 rounded-full font-semibold"
+                          [ngClass]="(it.fase_kanban === 'Barnizado y Secado' || it.fase_kanban === 'Control Calidad' || it.fase_kanban === 'Terminado')
+                            ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-400'">
+                      2. Barnizado y Secado
+                    </span>
+                    <span class="text-gray-300">→</span>
+                    <span class="px-2 py-0.5 rounded-full font-semibold"
+                          [ngClass]="(it.fase_kanban === 'Control Calidad' || it.fase_kanban === 'Terminado')
+                            ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-400'">
+                      3. Control Calidad
+                    </span>
+                    <span class="text-gray-300">→</span>
+                    <span class="px-2 py-0.5 rounded-full font-semibold"
+                          [ngClass]="it.fase_kanban === 'Terminado'
+                            ? 'bg-[#5b191e] text-white' : 'bg-gray-100 text-gray-400'">
+                      ✓ Terminado
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <strong class="text-sm text-gray-700">{{ it.subtotal | currency:'MXN':'symbol-narrow':'1.2-2' }}</strong>
+            </div>
+
+            <div *ngIf="ped.estado_pedido === 'Entregado'" class="mt-4 pt-3 border-t border-gray-200">
+              <div *ngIf="it.calificacion_cliente; else formResena" class="text-xs text-gray-700">
+                <span class="font-semibold text-emerald-700">Tu reseña publicada:</span>
+                <span class="text-amber-500 ml-2 text-sm">{{ '★'.repeat(it.calificacion_cliente) }}</span>
+                <p class="italic text-gray-600 mt-1">"{{ it.comentario_resena || 'Sin comentario adicional.' }}"</p>
+              </div>
+
+              <ng-template #formResena>
+                <div *ngIf="resenasDraft[it.id_detalle]" class="space-y-2">
+                  <div class="flex items-center gap-2 text-xs">
+                    <span class="font-semibold text-gray-700">Califica este mueble:</span>
+                    <button *ngFor="let s of [1,2,3,4,5]" type="button"
+                            (click)="seleccionarEstrellas(it.id_detalle, s)"
+                            [ngClass]="resenasDraft[it.id_detalle].calificacion >= s ? 'text-amber-500' : 'text-gray-300'"
+                            class="text-xl cursor-pointer leading-none">★</button>
+                  </div>
+                  <div class="flex gap-2">
+                    <input type="text" [(ngModel)]="resenasDraft[it.id_detalle].comentario"
+                           placeholder="Escribe tu opinión sobre el acabado y entrega..."
+                           class="flex-1 px-3 py-1.5 border border-gray-200 rounded-lg text-xs bg-white">
+                    <button type="button" (click)="enviarResena(it.id_detalle)"
+                            class="px-4 py-1.5 bg-[#5b191e] text-white text-xs font-semibold rounded-lg cursor-pointer">
+                      Enviar Reseña
+                    </button>
+                  </div>
+                </div>
+              </ng-template>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-white border-t border-gray-200 py-6 text-center text-xs text-gray-400 mt-10">
+    © 2026 Mueblería Atelier • Carpintería Digital • León, Guanajuato
+  </footer>
 </div>

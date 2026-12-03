@@ -12,7 +12,7 @@ import { SidebarComponent } from '../shared/sidebar/sidebar';
   templateUrl: './recetas.html'
 })
 export class Recetas implements OnInit {
-  private apiUrl = 'http://localhost:5000/api/recetas';
+  private apiUrl = '/api/recetas';
   sidebarAbierta = true;
   usuarioLogueado: any = null;
 

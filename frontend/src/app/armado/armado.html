@@ -1,86 +1,574 @@
 <div class="flex h-screen bg-[#fcfbfa] font-sans text-gray-800 overflow-hidden">
-  <app-sidebar [abierta]="sidebarAbierta"></app-sidebar>
 
-  <main class="flex-1 p-8 overflow-y-auto">
-    <header class="flex justify-between items-center mb-8">
-      <button (click)="sidebarAbierta = !sidebarAbierta" class="text-2xl text-gray-500 hover:text-[#6b1d24]">☰</button>
-      <div class="flex items-center gap-4">
-        <strong class="text-sm">{{ usuarioLogueado?.nombre }}</strong>
-        <a href="javascript:void(0)" (click)="cerrarSesion()" class="text-[#6b1d24] text-xs font-semibold hover:underline">Salir</a>
+  <!-- Barra lateral compartida -->
+  <app-sidebar [abierta]="menuAbierto"></app-sidebar>
+
+  <!-- Contenido principal -->
+  <div class="flex-1 flex flex-col overflow-hidden">
+
+    <!-- Encabezado -->
+    <header class="bg-white border-b border-gray-200 px-6 py-4 flex flex-wrap justify-between items-center gap-4 shrink-0">
+      <div class="flex items-center gap-3">
+        <button type="button" (click)="menuAbierto = !menuAbierto"
+                class="w-9 h-9 rounded-lg border border-gray-200 hover:bg-gray-100 flex items-center justify-center cursor-pointer text-[#5b191e]">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+        <div>
+          <span class="text-[10px] uppercase tracking-widest text-[#b89b82] font-semibold">Taller de Fabricación</span>
+          <h1 class="text-xl font-serif text-[#5b191e] leading-tight">Departamento de Producción y Mermas</h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button type="button" (click)="cargarPanel()"
+                class="px-3.5 py-2 rounded-lg border border-gray-200 text-xs font-semibold text-[#5b191e] hover:bg-gray-50 cursor-pointer flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-[#5b191e] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          <span>Actualizar</span>
+        </button>
+        <div class="text-right leading-tight hidden sm:block" *ngIf="usuario">
+          <strong class="block text-xs text-gray-800">{{ usuario.nombre }}</strong>
+          <span class="text-[10px] text-gray-500">{{ usuario.nombre_rol }}</span>
+        </div>
       </div>
     </header>
 
-    <div class="mb-6">
-      <span class="uppercase tracking-widest text-[10px] text-gray-500">TALLER • TABLERO KANBAN</span>
-      <h1 class="text-3xl text-[#6b1d24] font-serif mt-1">Armado y Fabricación en Carpintería</h1>
+    <!-- Pestañas -->
+    <div class="bg-white border-b border-gray-200 px-6 flex flex-wrap gap-2 shrink-0">
+      <button type="button" (click)="cambiarTab('activas')"
+              [ngClass]="tabActiva === 'activas' ? 'border-b-2 border-[#5b191e] text-[#5b191e] font-semibold' : 'text-gray-500 hover:text-gray-800'"
+              class="px-4 py-3 text-xs cursor-pointer transition-colors flex items-center gap-1.5">
+        <svg class="w-4 h-4 text-[#5b191e] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/>
+        </svg>
+        <span>En Producción ({{ ordenesActivas.length }})</span>
+      </button>
+      <button type="button" (click)="cambiarTab('terminadas')"
+              [ngClass]="tabActiva === 'terminadas' ? 'border-b-2 border-[#5b191e] text-[#5b191e] font-semibold' : 'text-gray-500 hover:text-gray-800'"
+              class="px-4 py-3 text-xs cursor-pointer transition-colors flex items-center gap-1.5">
+        <svg class="w-4 h-4 text-[#5b191e] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <span>Finalizados ({{ ordenesTerminadas.length }})</span>
+      </button>
+      <button type="button" (click)="cambiarTab('mermas')"
+              [ngClass]="tabActiva === 'mermas' ? 'border-b-2 border-[#5b191e] text-[#5b191e] font-semibold' : 'text-gray-500 hover:text-gray-800'"
+              class="px-4 py-3 text-xs cursor-pointer transition-colors flex items-center gap-1.5">
+        <svg class="w-4 h-4 text-[#5b191e] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"/>
+        </svg>
+        <span>Historial de Mermas ({{ mermas.length }})</span>
+      </button>
+      <button type="button" (click)="cambiarTab('solicitudes')"
+              [ngClass]="tabActiva === 'solicitudes' ? 'border-b-2 border-[#5b191e] text-[#5b191e] font-semibold' : 'text-gray-500 hover:text-gray-800'"
+              class="px-4 py-3 text-xs cursor-pointer transition-colors flex items-center gap-1.5">
+        <svg class="w-4 h-4 text-[#5b191e] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+        </svg>
+        <span>Solicitudes Extra a Almacén ({{ solicitudesExtra.length }})</span>
+      </button>
     </div>
 
-    <div *ngIf="mensajeAlerta" class="mb-4 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex justify-between">
-      <span>{{ mensajeAlerta }}</span>
-      <button (click)="mensajeAlerta = ''" class="text-xs underline">Cerrar</button>
-    </div>
+    <!-- Área con scroll -->
+    <main class="flex-1 overflow-y-auto p-6 space-y-6">
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-      <!-- COLUMNA 1: PENDIENTE -->
-      <div class="bg-white rounded-xl p-5 border border-gray-200 shadow-sm">
-        <div class="flex justify-between items-center mb-4 pb-2 border-b">
-          <h3 class="font-semibold text-gray-700">1. En Cola / Pendiente</h3>
-          <span class="px-2.5 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800 font-bold">{{ pendientes.length }}</span>
+      <!-- Avisos -->
+      <div *ngIf="mensajeExito" class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex justify-between items-center">
+        <span>✅ {{ mensajeExito }}</span>
+        <button type="button" (click)="mensajeExito = ''" class="text-xs font-bold cursor-pointer">✕</button>
+      </div>
+      <div *ngIf="mensajeError" class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex justify-between items-center">
+        <span>⚠️ {{ mensajeError }}</span>
+        <button type="button" (click)="mensajeError = ''" class="text-xs font-bold cursor-pointer">✕</button>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- TAB 1: ORDENES ACTIVAS CON BITACORA POR ETAPAS                    -->
+      <!-- ================================================================= -->
+      <section *ngIf="tabActiva === 'activas'" class="space-y-4">
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+          <h2 class="text-lg font-serif text-[#5b191e]">Órdenes Iniciadas por Almacén</h2>
+          <p class="text-xs text-gray-500">
+            Guarda cada proceso terminado para bloquearlo en la bitácora (con opción de Editar) y habilitar automáticamente la fila siguiente con las etapas restantes.
+          </p>
         </div>
-        <div *ngFor="let o of pendientes" class="p-4 mb-3 rounded-xl bg-[#fcfbfa] border border-gray-200 space-y-3">
-          <div class="flex justify-between">
-            <strong class="text-sm text-[#6b1d24]">OT #{{ o.id_detalle }} • {{ o.producto_nombre }} (x{{ o.cantidad }})</strong>
-            <span class="text-xs text-gray-500">Pedido #{{ o.id_pedido }}</span>
+
+        <div *ngIf="cargando" class="py-12 text-center text-sm text-gray-400">Cargando órdenes del taller...</div>
+
+        <div *ngIf="!cargando && ordenesActivas.length === 0"
+             class="bg-white rounded-2xl border border-gray-100 p-12 text-center text-sm text-gray-500">
+          No hay muebles activos en fabricación. Cuando Almacén libere un pedido aparecerá aquí automáticamente.
+        </div>
+
+        <div class="grid lg:grid-cols-2 gap-5">
+          <div *ngFor="let o of ordenesActivas"
+               class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden flex flex-col justify-between">
+            <div>
+              <!-- Cabecera tarjeta -->
+              <div class="p-4 bg-[#fcfbfa] border-b border-gray-100 flex justify-between items-start gap-3">
+                <div class="flex gap-3 items-center">
+                  <img [src]="o.imagen_url || '/mesa-centro.jpg'" [alt]="o.producto_nombre"
+                       class="w-16 h-16 rounded-xl object-cover shrink-0 border border-gray-200">
+                  <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <strong class="text-base font-serif text-gray-800">{{ o.producto_nombre }}</strong>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" [ngClass]="claseFase(o.fase_kanban)">
+                        {{ o.fase_kanban }}
+                      </span>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-0.5">
+                      Pedido <strong>#{{ o.id_pedido }}</strong> • Cliente: <strong>{{ o.cliente_nombre }}</strong> • Cant: <strong>×{{ o.cantidad }}</strong>
+                    </p>
+                    <p class="text-[11px] text-gray-500 mt-0.5">
+                      📐 {{ o.tamano_seleccionado }} • 🎨 {{ o.color_seleccionado }}
+                      <span *ngIf="o.requiere_instalacion"> • 🛠️ Requiere instalación</span>
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Resumen siempre visible: Total de horas acumuladas + Mermas pedidas -->
+              <div class="px-5 py-2.5 bg-[#f8f5f4] border-b border-gray-100 flex flex-wrap justify-between items-center gap-2 text-xs">
+                <span class="font-semibold text-[#5b191e]">
+                  ⏱️ Total horas acumuladas en este mueble: <strong>{{ totalHorasAcumuladas(o) }} hrs</strong>
+                </span>
+                <span *ngIf="solicitudesDeOrden(o.id_detalle).length > 0"
+                      class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-semibold text-[11px]">
+                  ⚠️ {{ solicitudesDeOrden(o.id_detalle).length }} merma(s) pedida(s)
+                </span>
+                <span *ngIf="solicitudesDeOrden(o.id_detalle).length === 0" class="text-[11px] text-gray-400">
+                  Sin merma solicitada
+                </span>
+              </div>
+
+              <!-- Cuerpo de etapas -->
+              <div class="p-5 space-y-3 text-xs">
+                <div *ngIf="o.accesorios?.length" class="p-2.5 rounded-lg bg-amber-50/70 border border-amber-200 text-amber-900">
+                  ✨ <strong>Accesorios solicitados:</strong>
+                  <span *ngFor="let a of o.accesorios; let last = last">{{ a.nombre }}<span *ngIf="!last">, </span></span>
+                </div>
+
+                <!-- 1) FILAS DE ETAPAS YA GUARDADAS (BLOQUEADAS + BOTON EDITAR) -->
+                <div *ngIf="etapasGuardadas(o.id_detalle).length > 0" class="space-y-2">
+                  <span class="text-[10px] uppercase tracking-wider text-gray-400 font-semibold block">
+                    Etapas registradas
+                  </span>
+
+                  <div *ngFor="let et of etapasGuardadas(o.id_detalle)"
+                       class="p-3 rounded-xl border border-gray-200 bg-[#fcfbfa] space-y-2">
+
+                    <!-- Vista bloqueada (solo lectura) -->
+                    <div *ngIf="editandoEtapaId !== et.id_etapa" class="flex flex-wrap justify-between items-center gap-2">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold" [ngClass]="claseFase(et.etapa)">
+                          ✓ {{ et.etapa }}
+                        </span>
+                        <span class="text-gray-700 font-medium">👤 {{ et.operario_nombre }}</span>
+                        <span class="px-2 py-0.5 rounded bg-white border border-gray-200 font-semibold text-gray-800">
+                          {{ et.horas }} hrs
+                        </span>
+                      </div>
+                      <button type="button" (click)="iniciarEdicionEtapa(et)"
+                              class="px-2.5 py-1 rounded-lg border border-gray-300 bg-white text-gray-700 text-[11px] font-semibold hover:bg-gray-100 cursor-pointer">
+                        ✏️ Editar
+                      </button>
+                    </div>
+
+                    <!-- Vista desbloqueada al presionar Editar -->
+                    <div *ngIf="editandoEtapaId === et.id_etapa" class="space-y-2">
+                      <div class="flex items-center justify-between">
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold" [ngClass]="claseFase(et.etapa)">
+                          Editando: {{ et.etapa }}
+                        </span>
+                      </div>
+                      <div class="grid sm:grid-cols-2 gap-2">
+                        <div>
+                          <label class="block text-[10px] text-gray-500 mb-0.5">Operario</label>
+                          <select [(ngModel)]="formEditarEtapa.id_operario"
+                                  class="w-full px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs bg-white">
+                            <option [ngValue]="null">Sin asignar</option>
+                            <option *ngFor="let op of operarios" [ngValue]="op.id_usuario">{{ op.nombre }}</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label class="block text-[10px] text-gray-500 mb-0.5">Horas trabajadas</label>
+                          <input type="number" min="0.5" step="0.5" [(ngModel)]="formEditarEtapa.horas"
+                                 class="w-full px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs bg-white">
+                        </div>
+                      </div>
+                      <div class="flex justify-end gap-2">
+                        <button type="button" (click)="cancelarEdicionEtapa()"
+                                class="px-2.5 py-1 rounded-lg border border-gray-200 text-gray-600 text-[11px] cursor-pointer">
+                          Cancelar
+                        </button>
+                        <button type="button" (click)="guardarEdicionEtapa(et)" [disabled]="guardandoEdicion"
+                                class="px-3 py-1 rounded-lg bg-[#5b191e] text-white text-[11px] font-semibold cursor-pointer">
+                          {{ guardandoEdicion ? 'Guardando...' : '✓ Guardar cambios' }}
+                        </button>
+                      </div>
+                    </div>
+
+                    <!-- Texto de merma pedida específicamente en ESTE proceso -->
+                    <div *ngIf="mermasPorEtapa(o.id_detalle, et.etapa).length > 0"
+                         class="pt-1.5 border-t border-amber-200/70 space-y-1">
+                      <p *ngFor="let mSol of mermasPorEtapa(o.id_detalle, et.etapa)"
+                         class="text-[11px] text-amber-900 bg-amber-50 px-2.5 py-1.5 rounded-lg border border-amber-200">
+                        ⚠️ <strong>Merma pedida en {{ et.etapa }}:</strong>
+                        {{ mSol.cantidad_solicitada }} {{ mSol.unidad_medida }} de <strong>{{ mSol.material_nombre }}</strong>
+                        — "{{ mSol.motivo }}"
+                        <span class="font-semibold">({{ mSol.estado }})</span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 2) FILA NUEVA PARA AGREGAR LA ETAPA ACTUAL (SOLO ETAPAS RESTANTES) -->
+                <div *ngIf="etapasDisponibles(o.id_detalle).length > 0 && nuevaEtapaForm[o.id_detalle]"
+                     class="p-3.5 rounded-xl border border-dashed border-[#b89b82] bg-white space-y-3">
+                  <span class="text-[10px] uppercase tracking-wider text-[#5b191e] font-semibold block">
+                    + Registrar nueva etapa ({{ etapasDisponibles(o.id_detalle).length }} restante{{ etapasDisponibles(o.id_detalle).length > 1 ? 's' : '' }})
+                  </span>
+
+                  <div class="grid sm:grid-cols-3 gap-2.5">
+                    <div>
+                      <label class="block text-[11px] text-gray-500 mb-1">Etapa actual</label>
+                      <select [(ngModel)]="nuevaEtapaForm[o.id_detalle].etapa"
+                              class="w-full px-2.5 py-2 border border-gray-200 rounded-lg text-xs bg-white">
+                        <option *ngFor="let f of etapasDisponibles(o.id_detalle)" [value]="f">{{ f }}</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label class="block text-[11px] text-gray-500 mb-1">Operario asignado</label>
+                      <select [(ngModel)]="nuevaEtapaForm[o.id_detalle].id_operario"
+                              class="w-full px-2.5 py-2 border border-gray-200 rounded-lg text-xs bg-white">
+                        <option [ngValue]="null">Sin asignar</option>
+                        <option *ngFor="let op of operarios" [ngValue]="op.id_usuario">{{ op.nombre }}</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label class="block text-[11px] text-gray-500 mb-1">Horas trabajadas</label>
+                      <input type="number" min="0.5" step="0.5" [(ngModel)]="nuevaEtapaForm[o.id_detalle].horas"
+                             class="w-full px-2.5 py-2 border border-gray-200 rounded-lg text-xs">
+                    </div>
+                  </div>
+
+                  <!-- Si pidieron merma en la etapa seleccionada antes de guardarla, mostrarla aquí también -->
+                  <div *ngIf="mermasPorEtapa(o.id_detalle, nuevaEtapaForm[o.id_detalle].etapa).length > 0" class="space-y-1">
+                    <p *ngFor="let mSol of mermasPorEtapa(o.id_detalle, nuevaEtapaForm[o.id_detalle].etapa)"
+                       class="text-[11px] text-amber-900 bg-amber-50 px-2.5 py-1.5 rounded-lg border border-amber-200">
+                      ⚠️ <strong>Merma pedida en {{ mSol.etapa_proceso }}:</strong>
+                      {{ mSol.cantidad_solicitada }} {{ mSol.unidad_medida }} de <strong>{{ mSol.material_nombre }}</strong>
+                      — "{{ mSol.motivo }}" ({{ mSol.estado }})
+                    </p>
+                  </div>
+
+                  <button type="button" (click)="guardarNuevaEtapa(o)"
+                          [disabled]="guardandoEtapaDetalleId === o.id_detalle"
+                          class="px-4 py-2 rounded-lg bg-[#5c4938] text-white text-xs font-semibold hover:opacity-90 cursor-pointer">
+                    {{ guardandoEtapaDetalleId === o.id_detalle ? 'Guardando...' : '💾 Guardar Etapa' }}
+                  </button>
+                </div>
+
+                <!-- Aviso cuando ya se completaron las 3 etapas -->
+                <div *ngIf="etapasDisponibles(o.id_detalle).length === 0"
+                     class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
+                  ✅ Todas las etapas del taller fueron registradas ({{ totalHorasAcumuladas(o) }} hrs totales). Ya puedes finalizar el producto.
+                </div>
+
+                <!-- Mermas anteriores que no tenían etiqueta de proceso -->
+                <div *ngIf="mermasSinEtapa(o.id_detalle).length > 0" class="space-y-1">
+                  <p *ngFor="let mSol of mermasSinEtapa(o.id_detalle)"
+                     class="text-[11px] text-amber-900 bg-amber-50 px-2.5 py-1.5 rounded-lg border border-amber-200">
+                    ⚠️ <strong>Merma solicitada:</strong> {{ mSol.cantidad_solicitada }} {{ mSol.unidad_medida }} de
+                    <strong>{{ mSol.material_nombre }}</strong> — "{{ mSol.motivo }}" ({{ mSol.estado }})
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Botones inferiores de la tarjeta -->
+            <div class="px-5 py-3.5 bg-[#fcfbfa] border-t border-gray-100 flex flex-wrap justify-between items-center gap-2">
+              <button type="button" (click)="abrirModalExtra(o)"
+                      class="px-3.5 py-2 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-xs font-semibold hover:bg-amber-100 cursor-pointer">
+                ⚠️ Pedir Material por Merma
+              </button>
+
+              <button type="button" (click)="abrirModalFinalizar(o)"
+                      class="px-4 py-2 rounded-lg bg-[#5b191e] text-white text-xs font-semibold hover:opacity-95 cursor-pointer">
+                ✅ Finalizar Producto
+              </button>
+            </div>
           </div>
-          <p class="text-xs text-gray-500">Cliente: {{ o.cliente_nombre }} • Est: {{ o.tiempo_estimado_horas }}h</p>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 2: PRODUCTOS FINALIZADOS ENVIADOS A LOGISTICA                 -->
+      <!-- ================================================================= -->
+      <section *ngIf="tabActiva === 'terminadas'" class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
+        <h2 class="text-lg font-serif text-[#5b191e]">Productos Finalizados (Transferidos a Producto Terminado)</h2>
+        <div *ngIf="ordenesTerminadas.length === 0" class="py-8 text-center text-sm text-gray-400">
+          Aún no hay órdenes finalizadas.
+        </div>
+
+        <div class="space-y-3">
+          <div *ngFor="let o of ordenesTerminadas"
+               class="p-4 rounded-xl border border-gray-100 bg-[#fcfbfa] flex flex-wrap justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+              <img [src]="o.imagen_url || '/mesa-centro.jpg'" [alt]="o.producto_nombre" class="w-14 h-14 rounded-lg object-cover">
+              <div>
+                <strong class="text-sm text-gray-800">{{ o.producto_nombre }} (×{{ o.cantidad }}) — Pedido #{{ o.id_pedido }}</strong>
+                <p class="text-xs text-gray-500">
+                  {{ o.tamano_seleccionado }} • {{ o.color_seleccionado }} • Total: <strong>{{ totalHorasAcumuladas(o) }} hrs</strong> • Estatus global: <strong>{{ o.estado_pedido }}</strong>
+                </p>
+                <p *ngIf="o.mermas?.length" class="text-[11px] text-amber-700 mt-0.5">
+                  ⚠️ {{ o.mermas.length }} merma(s) registrada(s) en esta pieza
+                </p>
+              </div>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold">
+              ✓ Terminado
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 3: HISTORIAL DE MERMAS                                        -->
+      <!-- ================================================================= -->
+      <section *ngIf="tabActiva === 'mermas'" class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-3">
           <div>
-            <label class="block text-[11px] text-gray-500 mb-1">Asignar Carpintero:</label>
-            <select [(ngModel)]="o.id_operario_asignado" class="w-full px-3 py-1.5 border border-gray-200 rounded-lg text-xs bg-white">
-              <option [ngValue]="null">-- Seleccionar carpintero --</option>
-              <option *ngFor="let c of carpinteros" [ngValue]="c.id_usuario">{{ c.nombre }}</option>
+            <h2 class="text-lg font-serif text-[#5b191e]">Registro de Mermas en Producción</h2>
+            <p class="text-xs text-gray-500">Impacta directamente los KPIs de rentabilidad del Administrador.</p>
+          </div>
+          <div class="px-4 py-2 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800">
+            Costo acumulado de mermas: <strong>{{ costoTotalMermas | currency:'MXN':'symbol-narrow':'1.2-2' }}</strong>
+          </div>
+        </div>
+
+        <div *ngIf="mermas.length === 0" class="py-8 text-center text-sm text-gray-400">
+          No se han registrado mermas todavía.
+        </div>
+
+        <div *ngIf="mermas.length > 0" class="overflow-x-auto border border-gray-200 rounded-xl">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-[#f8f5f4] text-gray-600 uppercase text-[10px]">
+              <tr>
+                <th class="px-4 py-2.5">Pedido</th>
+                <th class="px-4 py-2.5">Insumo</th>
+                <th class="px-4 py-2.5">Tipo de Merma</th>
+                <th class="px-4 py-2.5">Cantidad</th>
+                <th class="px-4 py-2.5">Costo</th>
+                <th class="px-4 py-2.5">Motivo</th>
+                <th class="px-4 py-2.5">Fecha</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              <tr *ngFor="let m of mermas">
+                <td class="px-4 py-2.5 font-semibold">#{{ m.id_pedido }}</td>
+                <td class="px-4 py-2.5">{{ m.material_nombre }}</td>
+                <td class="px-4 py-2.5">
+                  <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold">{{ m.tipo_merma }}</span>
+                </td>
+                <td class="px-4 py-2.5 font-semibold">{{ m.cantidad_merma }} {{ m.unidad_medida }}</td>
+                <td class="px-4 py-2.5 text-red-700 font-semibold">{{ m.costo_merma | currency:'MXN':'symbol-narrow':'1.2-2' }}</td>
+                <td class="px-4 py-2.5 text-gray-600">{{ m.motivo }}</td>
+                <td class="px-4 py-2.5 text-gray-400">{{ m.fecha_registro }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 4: SOLICITUDES DE MATERIAL ADICIONAL A ALMACEN                -->
+      <!-- ================================================================= -->
+      <section *ngIf="tabActiva === 'solicitudes'" class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
+        <div>
+          <h2 class="text-lg font-serif text-[#5b191e]">Material Adicional Solicitado a Almacén por Merma</h2>
+          <p class="text-xs text-gray-500">Cuando Almacén acepta la solicitud, el material se descuenta automáticamente de la base de datos.</p>
+        </div>
+
+        <div *ngIf="solicitudesExtra.length === 0" class="py-8 text-center text-sm text-gray-400">
+          Todavía no se ha solicitado material adicional.
+        </div>
+
+        <div class="space-y-3">
+          <div *ngFor="let s of solicitudesExtra"
+               class="p-4 rounded-xl border border-gray-200 bg-[#fcfbfa] flex flex-wrap justify-between items-center gap-3">
+            <div>
+              <strong class="text-sm text-gray-800">
+                Solicitud #{{ s.id_solicitud }} • Pedido #{{ s.id_pedido }} ({{ s.producto_nombre }})
+              </strong>
+              <p class="text-xs text-gray-700 mt-0.5">
+                <span *ngIf="s.etapa_proceso" class="px-2 py-0.5 mr-1.5 rounded bg-gray-200 text-gray-700 text-[10px] font-semibold">
+                  {{ s.etapa_proceso }}
+                </span>
+                Pedido: <strong>{{ s.cantidad_solicitada }} {{ s.unidad_medida }}</strong> de <strong>{{ s.material_nombre }}</strong>
+              </p>
+              <p class="text-xs text-gray-500">Motivo: "{{ s.motivo }}" • {{ s.fecha_solicitud }}</p>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-semibold"
+                  [ngClass]="s.estado === 'Pendiente' ? 'bg-amber-100 text-amber-800' : (s.estado === 'Aceptada' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700')">
+              {{ s.estado }}
+            </span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 1: PEDIR MATERIAL ADICIONAL A ALMACEN POR MERMA (CON PROCESO)     -->
+  <!-- ======================================================================= -->
+  <div *ngIf="ordenExtra" class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex justify-between items-center border-b border-gray-100 pb-3">
+        <div>
+          <span class="text-[10px] uppercase tracking-widest text-[#b89b82] font-semibold">Producción → Almacén</span>
+          <h3 class="text-lg font-serif text-[#5b191e]">Pedir Material Adicional por Merma</h3>
+        </div>
+        <button type="button" (click)="cerrarModalExtra()" class="text-gray-400 hover:text-gray-600 cursor-pointer font-bold">✕</button>
+      </div>
+
+      <p class="text-xs text-gray-600">
+        Para <strong>{{ ordenExtra.producto_nombre }}</strong> (Pedido #{{ ordenExtra.id_pedido }}). Quedará registrado en el proceso seleccionado.
+      </p>
+
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs text-gray-500 mb-1">Proceso / Etapa donde ocurrió la merma *</label>
+          <select [(ngModel)]="formExtra.etapa_proceso" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white">
+            <option *ngFor="let f of fasesTaller" [value]="f">{{ f }}</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-gray-500 mb-1">Insumo requerido *</label>
+          <select [(ngModel)]="formExtra.id_material" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white">
+            <option *ngFor="let m of materiales" [ngValue]="m.id_material">
+              {{ m.nombre }} ({{ m.unidad_medida }} • Stock: {{ m.stock_actual }})
+            </option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-gray-500 mb-1">Cantidad adicional *</label>
+          <input type="number" min="0.1" step="0.1" [(ngModel)]="formExtra.cantidad_solicitada"
+                 class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm">
+        </div>
+        <div>
+          <label class="block text-xs text-gray-500 mb-1">Motivo / Explicación de la merma *</label>
+          <textarea [(ngModel)]="formExtra.motivo" rows="3" placeholder="Ej. Se partió un tablón al hacer el corte de 45 grados..."
+                    class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"></textarea>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" (click)="cerrarModalExtra()"
+                class="px-4 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-600 cursor-pointer">
+          Cancelar
+        </button>
+        <button type="button" (click)="enviarSolicitudExtra()" [disabled]="enviandoExtra"
+                class="px-5 py-2 rounded-xl bg-[#5b191e] text-white text-xs font-semibold hover:opacity-95 cursor-pointer">
+          {{ enviandoExtra ? 'Enviando...' : 'Enviar Petición a Almacén' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 2: FINALIZAR PRODUCTO Y REGISTRAR MERMAS                          -->
+  <!-- ======================================================================= -->
+  <div *ngIf="ordenFinalizar" class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b border-gray-100 pb-3">
+        <div>
+          <span class="text-[10px] uppercase tracking-widest text-[#b89b82] font-semibold">Cierre de Producción</span>
+          <h3 class="text-xl font-serif text-[#5b191e]">Finalizar {{ ordenFinalizar.producto_nombre }}</h3>
+        </div>
+        <button type="button" (click)="cerrarModalFinalizar()" class="text-gray-400 hover:text-gray-600 cursor-pointer font-bold">✕</button>
+      </div>
+
+      <p class="text-xs text-gray-600">
+        Al confirmar, el mueble pasará a la tabla <strong>Producto Terminado</strong> y se enviará automáticamente al departamento de <strong>Logística</strong>.
+      </p>
+
+      <div class="grid sm:grid-cols-2 gap-3 text-sm">
+        <div>
+          <label class="block text-xs text-gray-500 mb-1">Horas totales acumuladas</label>
+          <input type="number" min="0.5" step="0.5" [(ngModel)]="horasFinalizar"
+                 class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm">
+        </div>
+        <div class="flex items-end">
+          <label class="flex items-center gap-2 p-2.5 w-full rounded-lg border border-amber-200 bg-amber-50/70 text-xs font-semibold text-amber-900 cursor-pointer">
+            <input type="checkbox" [(ngModel)]="huboMerma" class="accent-[#5b191e]">
+            <span>⚠️ ¿Hubo merma en esta fabricación?</span>
+          </label>
+        </div>
+      </div>
+
+      <div *ngIf="huboMerma" class="p-4 rounded-xl bg-[#fcfbfa] border border-gray-200 space-y-3 text-xs">
+        <strong class="block text-gray-800">Registrar Detalle de Merma</strong>
+
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] text-gray-500 mb-1">Insumo con merma *</label>
+            <select [(ngModel)]="mermaTemp.id_material" class="w-full px-2.5 py-2 border border-gray-200 rounded-lg text-xs bg-white">
+              <option *ngFor="let m of materiales" [ngValue]="m.id_material">{{ m.nombre }} ({{ m.unidad_medida }})</option>
             </select>
           </div>
-          <button (click)="actualizarOrden(o, 'Corte y Armado')" class="w-full py-2 bg-[#6b1d24] text-white text-xs rounded-lg hover:bg-[#5b191e] cursor-pointer">
-            Iniciar Corte y Armado →
-          </button>
+          <div>
+            <label class="block text-[11px] text-gray-500 mb-1">Tipo de merma *</label>
+            <select [(ngModel)]="mermaTemp.tipo_merma" class="w-full px-2.5 py-2 border border-gray-200 rounded-lg text-xs bg-white">
+              <option *ngFor="let t of tiposMerma" [value]="t">{{ t }}</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-gray-500 mb-1">Cantidad perdida *</label>
+            <input type="number" min="0.1" step="0.1" [(ngModel)]="mermaTemp.cantidad_merma"
+                   class="w-full px-2.5 py-2 border border-gray-200 rounded-lg text-xs bg-white">
+          </div>
+          <div>
+            <label class="block text-[11px] text-gray-500 mb-1">¿Por qué ocurrió la merma? *</label>
+            <input type="text" [(ngModel)]="mermaTemp.motivo" placeholder="Ej. Defecto de fábrica en la madera..."
+                   class="w-full px-2.5 py-2 border border-gray-200 rounded-lg text-xs bg-white">
+          </div>
         </div>
-        <p *ngIf="pendientes.length === 0" class="text-xs text-gray-400 text-center py-6">No hay órdenes pendientes de corte.</p>
+
+        <button type="button" (click)="agregarMermaALista()"
+                class="px-3.5 py-1.5 rounded-lg bg-[#5c4938] text-white text-xs font-semibold hover:opacity-90 cursor-pointer">
+          + Agregar Merma a la Lista
+        </button>
+
+        <div *ngIf="mermasFinalizar.length > 0" class="space-y-1.5 pt-2 border-t border-gray-200">
+          <div *ngFor="let m of mermasFinalizar; let i = index"
+               class="p-2 rounded-lg bg-white border border-gray-200 flex justify-between items-center">
+            <div>
+              <strong>{{ m.material_nombre }}</strong> ({{ m.cantidad_merma }} {{ m.unidad_medida }}) — {{ m.tipo_merma }}
+              <span class="block text-[11px] text-gray-500">Motivo: {{ m.motivo }}</span>
+            </div>
+            <button type="button" (click)="quitarMermaLista(i)" class="text-red-600 font-bold cursor-pointer px-2">✕</button>
+          </div>
+        </div>
       </div>
 
-      <!-- COLUMNA 2: CORTE Y ARMADO -->
-      <div class="bg-white rounded-xl p-5 border border-gray-200 shadow-sm">
-        <div class="flex justify-between items-center mb-4 pb-2 border-b">
-          <h3 class="font-semibold text-gray-700">2. En Corte y Armado</h3>
-          <span class="px-2.5 py-0.5 text-xs rounded-full bg-blue-100 text-blue-800 font-bold">{{ enArmado.length }}</span>
-        </div>
-        <div *ngFor="let o of enArmado" class="p-4 mb-3 rounded-xl bg-[#fcfbfa] border border-gray-200 space-y-3">
-          <div class="flex justify-between">
-            <strong class="text-sm text-gray-800">OT #{{ o.id_detalle }} • {{ o.producto_nombre }} (x{{ o.cantidad }})</strong>
-            <span class="text-xs text-blue-700 font-medium">{{ o.operario_nombre }}</span>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-[11px] text-gray-500 mb-1">Carpintero:</label>
-              <select [(ngModel)]="o.id_operario_asignado" class="w-full px-2 py-1.5 border border-gray-200 rounded-lg text-xs bg-white">
-                <option *ngFor="let c of carpinteros" [ngValue]="c.id_usuario">{{ c.nombre }}</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-[11px] text-gray-500 mb-1">Horas invertidas:</label>
-              <input type="number" step="0.5" [(ngModel)]="o.horas_invertidas" class="w-full px-2 py-1.5 border border-gray-200 rounded-lg text-xs bg-white">
-            </div>
-          </div>
-          <div class="flex gap-2">
-            <button (click)="actualizarOrden(o, 'Corte y Armado')" class="flex-1 py-2 bg-gray-100 text-gray-700 text-xs rounded-lg hover:bg-gray-200 cursor-pointer">
-              Guardar Horas
-            </button>
-            <button (click)="actualizarOrden(o, 'Barnizado y Secado')" class="flex-1 py-2 bg-emerald-700 text-white text-xs rounded-lg hover:bg-emerald-800 cursor-pointer">
-              Pasar a Pintura →
-            </button>
-          </div>
-        </div>
-        <p *ngIf="enArmado.length === 0" class="text-xs text-gray-400 text-center py-6">No hay muebles en armado actualmente.</p>
+      <div class="flex justify-end gap-2 pt-2 border-t border-gray-100">
+        <button type="button" (click)="cerrarModalFinalizar()"
+                class="px-4 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-600 cursor-pointer">
+          Cancelar
+        </button>
+        <button type="button" (click)="confirmarFinalizarProducto()" [disabled]="finalizando"
+                class="px-5 py-2.5 rounded-xl bg-[#5b191e] text-white text-xs font-semibold hover:opacity-95 cursor-pointer">
+          {{ finalizando ? 'Finalizando...' : '✅ Finalizar y Mandar a Logística' }}
+        </button>
       </div>
     </div>
-  </main>
+  </div>
+
 </div>

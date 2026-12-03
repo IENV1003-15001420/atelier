@@ -1,38 +1,9 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
-import { HttpClient } from '@angular/common/http';
-import { forkJoin } from 'rxjs';
+import { RouterModule } from '@angular/router';
 import { SidebarComponent } from '../shared/sidebar/sidebar';
-
-interface Material {
-  id_material: number;
-  nombre: string;
-  unidad_medida: string;
-  stock_actual: number;
-  stock_minimo: number;
-  costo_unitario: number;
-  stock_comprometido: number;
-  stock_disponible: number;
-  valor_inventario: number;
-  alerta_stock_bajo: boolean;
-  requiere_reorden: boolean;
-  porcentaje_vs_minimo: number;
-}
-
-interface Movimiento {
-  id_compra: number;
-  material: string;
-  unidad_medida: string;
-  cantidad: number;
-  costo_total: number;
-  estado: string;
-  tipo: string;
-  proveedor: string;
-  solicitante: string;
-  fecha: string;
-}
+import { AtelierApiService } from '../services/atelier-api.service';
 
 @Component({
   selector: 'app-almacen',
@@ -41,178 +12,243 @@ interface Movimiento {
   templateUrl: './almacen.html'
 })
 export class AlmacenComponent implements OnInit {
-  private readonly api = 'http://localhost:5000/api';
-
-  sidebarAbierta = true;
+  menuAbierto: boolean = true;
+  tabActiva: 'pedidos' | 'inventario' | 'mermas' | 'requisiciones' = 'pedidos';
   usuario: any = null;
+  cargando: boolean = true;
 
-  materiales: Material[] = [];
-  movimientos: Movimiento[] = [];
-  resumen = {
-    total_materiales: 0,
-    unidades_totales: 0,
-    valor_inventario: 0,
-    alertas_stock_bajo: 0,
-    requieren_reorden: 0,
-    comprometido_total: 0
+  // Datos desde MySQL
+  pedidosPendientes: any[] = [];
+  materiales: any[] = [];
+  solicitudesExtra: any[] = [];
+  requisiciones: any[] = [];
+  proveedores: any[] = [];
+
+  busquedaMaterial: string = '';
+
+  // Modal de Petición a Compras
+  mostrarModalCompra: boolean = false;
+  reqCompra = {
+    id_pedido: null as number | null,
+    id_material: 0,
+    id_proveedor: 1,
+    cantidad: 1,
+    unidad_solicitud: 'Unidad' as 'Unidad' | 'Caja',
+    notas: ''
   };
+  enviandoReq: boolean = false;
+  procesandoPedidoId: number | null = null;
+  procesandoSolicitudId: number | null = null;
 
-  busqueda = '';
-  filtro = 'TODOS';
-  cargando = false;
-  mensaje = '';
-  error = '';
-
-  modalNuevoAbierto = false;
-  guardando = false;
-  nuevoMaterial = {
-    nombre: '',
-    unidad_medida: 'Piezas',
-    stock_actual: 0,
-    stock_minimo: 5,
-    costo_unitario: 0
-  };
+  // Avisos
+  mensajeExito: string = '';
+  mensajeError: string = '';
 
   constructor(
-    private http: HttpClient,
-    private router: Router,
+    private api: AtelierApiService,
     private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
-    const datos = localStorage.getItem('usuario_atelier');
-    if (datos) {
-      this.usuario = JSON.parse(datos);
+    const raw = localStorage.getItem('usuario_atelier');
+    if (raw) {
+      try {
+        this.usuario = JSON.parse(raw);
+      } catch {
+        this.usuario = null;
+      }
     }
-    this.refrescarVista();
-    this.cargarDatos();
+    this.cargarPanel();
   }
 
-  refrescarVista(): void {
-    this.cdr.detectChanges();
-  }
-
-  toggleSidebar(): void {
-    this.sidebarAbierta = !this.sidebarAbierta;
-    this.refrescarVista();
-  }
-
-  cargarDatos(): void {
+  cargarPanel(): void {
     this.cargando = true;
-    this.error = '';
-
-    forkJoin({
-      materiales: this.http.get<any>(`${this.api}/almacen/materiales`),
-      movimientos: this.http.get<any>(`${this.api}/almacen/movimientos`)
-    }).subscribe({
-      next: ({ materiales, movimientos }) => {
-        this.materiales = materiales.materiales || [];
-        this.resumen = materiales.resumen || this.resumen;
-        this.movimientos = movimientos.movimientos || [];
+    this.api.getPanelAlmacen().subscribe({
+      next: (res: any) => {
         this.cargando = false;
-        this.refrescarVista();
+        if (res.success) {
+          this.pedidosPendientes = res.pedidos_pendientes || [];
+          this.materiales = res.materiales || [];
+          this.solicitudesExtra = res.solicitudes_extra || [];
+          this.requisiciones = res.requisiciones || [];
+          this.proveedores = res.proveedores || [];
+        }
+        this.cdr.detectChanges();
       },
-      error: (err) => {
+      error: () => {
         this.cargando = false;
-        this.error = err.error?.message || 'No fue posible conectar con el módulo de almacén.';
-        this.refrescarVista();
+        this.mensajeError = 'No se pudo cargar el panel de Almacén. Verifica que Python siga activo.';
+        this.cdr.detectChanges();
       }
     });
   }
 
-  cambiarFiltro(filtro: string): void {
-    this.filtro = filtro;
-    this.refrescarVista();
+  cambiarTab(tab: 'pedidos' | 'inventario' | 'mermas' | 'requisiciones'): void {
+    this.tabActiva = tab;
+    this.limpiarAvisos();
   }
 
-  actualizarBusqueda(): void {
-    this.refrescarVista();
+  get solicitudesPendientesCount(): number {
+    return this.solicitudesExtra.filter((s) => s.estado === 'Pendiente').length;
   }
 
-  get materialesFiltrados(): Material[] {
-    const texto = this.busqueda.trim().toLowerCase();
-
-    return this.materiales.filter((material) => {
-      const coincideTexto =
-        !texto ||
-        material.nombre.toLowerCase().includes(texto) ||
-        material.unidad_medida.toLowerCase().includes(texto);
-
-      let coincideFiltro = true;
-      if (this.filtro === 'BAJO') coincideFiltro = material.alerta_stock_bajo;
-      if (this.filtro === 'REORDEN') coincideFiltro = material.requiere_reorden;
-      if (this.filtro === 'NORMAL') coincideFiltro = !material.alerta_stock_bajo;
-
-      return coincideTexto && coincideFiltro;
-    });
+  get stockBajoCount(): number {
+    return this.materiales.filter((m) => Number(m.stock_actual) <= Number(m.stock_minimo)).length;
   }
 
-  get materialesAlerta(): Material[] {
-    return this.materiales.filter((material) => material.alerta_stock_bajo);
+  get materialesFiltrados(): any[] {
+    const q = this.busquedaMaterial.trim().toLowerCase();
+    if (!q) return this.materiales;
+    return this.materiales.filter(
+      (m) =>
+        (m.nombre || '').toLowerCase().includes(q) ||
+        (m.proveedor_nombre || '').toLowerCase().includes(q)
+    );
   }
 
-  escala(material: Material): number {
-    return Math.max(material.stock_actual, material.stock_minimo * 1.25, 1);
+  get materialSeleccionadoReq(): any {
+    return this.materiales.find((m) => Number(m.id_material) === Number(this.reqCompra.id_material)) || null;
   }
 
-  barraActual(material: Material): number {
-    return Math.max(2, Math.min(100, Math.round((material.stock_actual / this.escala(material)) * 100)));
+  get unidadesTotalesCalculadas(): number {
+    const mat = this.materialSeleccionadoReq;
+    const cant = Number(this.reqCompra.cantidad || 0);
+    if (!mat || cant <= 0) return 0;
+    if (this.reqCompra.unidad_solicitud === 'Caja') {
+      return Number((cant * Number(mat.unidades_por_caja || 1)).toFixed(2));
+    }
+    return Number(cant.toFixed(2));
   }
 
-  barraMinimo(material: Material): number {
-    return Math.min(98, Math.round((material.stock_minimo / this.escala(material)) * 100));
+  get costoEstimadoReq(): number {
+    const mat = this.materialSeleccionadoReq;
+    if (!mat) return 0;
+    return Number((this.unidadesTotalesCalculadas * Number(mat.costo_unitario || 0)).toFixed(2));
   }
 
-  colorBarra(material: Material): string {
-    if (material.stock_actual <= material.stock_minimo) return 'bg-amber-500';
-    if (material.requiere_reorden) return 'bg-[#b9884f]';
-    return 'bg-emerald-500';
-  }
+  // ==================== LIBERAR PEDIDO A PRODUCCION ====================
 
-  abrirModalNuevo(): void {
-    this.nuevoMaterial = {
-      nombre: '',
-      unidad_medida: 'Piezas',
-      stock_actual: 0,
-      stock_minimo: 5,
-      costo_unitario: 0
-    };
-    this.modalNuevoAbierto = true;
-    this.refrescarVista();
-  }
-
-  guardarMaterial(): void {
-    if (!this.nuevoMaterial.nombre.trim() || !this.nuevoMaterial.unidad_medida.trim()) {
-      this.error = 'Completa el nombre y la unidad de medida del insumo.';
-      this.refrescarVista();
+  liberarAProduccion(pedido: any): void {
+    this.limpiarAvisos();
+    if (!pedido.insumos_completos) {
+      this.mensajeError = 'Aún faltan insumos para este pedido. Solicita primero los faltantes a Compras.';
       return;
     }
 
-    this.guardando = true;
-    this.error = '';
-
-    this.http.post<any>(`${this.api}/almacen/materiales`, this.nuevoMaterial).subscribe({
-      next: (res) => {
-        this.guardando = false;
-        this.modalNuevoAbierto = false;
-        this.mensaje = res.message || 'Insumo registrado correctamente.';
-        this.refrescarVista();
-        this.cargarDatos();
-        setTimeout(() => {
-          this.mensaje = '';
-          this.refrescarVista();
-        }, 3500);
+    this.procesandoPedidoId = pedido.id_pedido;
+    this.api.liberarPedidoProduccion(pedido.id_pedido).subscribe({
+      next: (res: any) => {
+        this.procesandoPedidoId = null;
+        if (res.success) {
+          this.mensajeExito = res.mensaje;
+          this.cargarPanel();
+        }
+        this.cdr.detectChanges();
       },
       error: (err) => {
-        this.guardando = false;
-        this.error = err.error?.message || 'Error al registrar el insumo.';
-        this.refrescarVista();
+        this.procesandoPedidoId = null;
+        this.mensajeError = err.error?.mensaje || 'No se pudo liberar el pedido a Producción.';
+        this.cdr.detectChanges();
       }
     });
   }
 
-  cerrarSesion(): void {
-    localStorage.removeItem('usuario_atelier');
-    this.router.navigate(['/login']);
+  // ==================== PETICION A COMPRAS ====================
+
+  abrirModalCompra(material?: any, idPedido: number | null = null, cantidadSugerida?: number): void {
+    this.limpiarAvisos();
+    const matObj = material || this.materiales[0];
+    if (!matObj) return;
+
+    const usaCaja = Boolean(matObj.viene_en_caja) && Number(matObj.unidades_por_caja) > 1;
+    this.reqCompra = {
+      id_pedido: idPedido,
+      id_material: Number(matObj.id_material),
+      id_proveedor: Number(matObj.id_proveedor || this.proveedores[0]?.id_proveedor || 1),
+      cantidad: cantidadSugerida && cantidadSugerida > 0 ? cantidadSugerida : 1,
+      unidad_solicitud: usaCaja ? 'Caja' : 'Unidad',
+      notas: idPedido ? `Faltante para Pedido #${idPedido}` : 'Reposición de inventario en almacén'
+    };
+    this.mostrarModalCompra = true;
+  }
+
+  alCambiarMaterialReq(): void {
+    const mat = this.materialSeleccionadoReq;
+    if (!mat) return;
+    if (mat.id_proveedor) {
+      this.reqCompra.id_proveedor = Number(mat.id_proveedor);
+    }
+    this.reqCompra.unidad_solicitud = mat.viene_en_caja && Number(mat.unidades_por_caja) > 1 ? 'Caja' : 'Unidad';
+  }
+
+  enviarPeticionCompras(): void {
+    this.limpiarAvisos();
+    if (!this.reqCompra.id_material || Number(this.reqCompra.cantidad) <= 0) {
+      this.mensajeError = 'Selecciona un insumo y una cantidad mayor a 0.';
+      return;
+    }
+
+    this.enviandoReq = true;
+    this.api.crearRequisicionCompras({
+      id_pedido: this.reqCompra.id_pedido,
+      id_material: Number(this.reqCompra.id_material),
+      id_proveedor: Number(this.reqCompra.id_proveedor),
+      id_usuario_solicita: this.usuario?.id_usuario || 2,
+      cantidad: Number(this.reqCompra.cantidad),
+      unidad_solicitud: this.reqCompra.unidad_solicitud,
+      notas: this.reqCompra.notas.trim()
+    }).subscribe({
+      next: (res: any) => {
+        this.enviandoReq = false;
+        if (res.success) {
+          this.mostrarModalCompra = false;
+          this.mensajeExito = res.mensaje;
+          this.cargarPanel();
+        }
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.enviandoReq = false;
+        this.mensajeError = err.error?.mensaje || 'No se pudo enviar la petición a Compras.';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  // ==================== MATERIAL EXTRA POR MERMA (PRODUCCION -> ALMACEN) ====================
+
+  responderExtra(sol: any, decision: 'Aceptada' | 'Rechazada'): void {
+    this.limpiarAvisos();
+    this.procesandoSolicitudId = sol.id_solicitud;
+    this.api.responderSolicitudExtra(sol.id_solicitud, decision, this.usuario?.id_usuario || 2).subscribe({
+      next: (res: any) => {
+        this.procesandoSolicitudId = null;
+        if (res.success) {
+          this.mensajeExito = res.mensaje;
+          this.cargarPanel();
+        }
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.procesandoSolicitudId = null;
+        this.mensajeError = err.error?.mensaje || 'No se pudo atender la solicitud de material extra.';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  claseEstadoReq(estado: string): string {
+    switch (estado) {
+      case 'Solicitado': return 'bg-amber-100 text-amber-800';
+      case 'Aprobado': return 'bg-blue-100 text-blue-800';
+      case 'Surtida': return 'bg-emerald-100 text-emerald-800';
+      case 'Cancelado': return 'bg-red-100 text-red-700';
+      default: return 'bg-gray-100 text-gray-700';
+    }
+  }
+
+  limpiarAvisos(): void {
+    this.mensajeExito = '';
+    this.mensajeError = '';
   }
 }

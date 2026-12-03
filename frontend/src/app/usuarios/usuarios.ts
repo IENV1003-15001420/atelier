@@ -58,7 +58,7 @@ export class UsuariosComponent implements OnInit {
   }
 
   cargarUsuarios() {
-    this.http.get('http://localhost:5000/api/usuarios').subscribe({
+    this.http.get('/api/usuarios').subscribe({
       next: (res: any) => {
         if (res.success) {
           this.usuarios = res.usuarios || [];
@@ -144,7 +144,7 @@ export class UsuariosComponent implements OnInit {
       return;
     }
 
-    this.http.post('http://localhost:5000/api/usuarios', this.nuevoUsuario).subscribe({
+    this.http.post('/api/usuarios', this.nuevoUsuario).subscribe({
       next: (res: any) => {
         if (res.success) {
           this.modalNuevoAbierto = false;

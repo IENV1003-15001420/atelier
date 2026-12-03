@@ -1,310 +1,534 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
-import { HttpClient, HttpClientModule } from '@angular/common/http';
+import { RouterModule } from '@angular/router';
 import { SidebarComponent } from '../shared/sidebar/sidebar';
+import { AtelierApiService } from '../services/atelier-api.service';
 
 @Component({
   selector: 'app-cotizaciones',
   standalone: true,
-  imports: [CommonModule, RouterModule, HttpClientModule, FormsModule, SidebarComponent],
+  imports: [CommonModule, FormsModule, RouterModule, SidebarComponent],
   templateUrl: './cotizaciones.html'
 })
 export class Cotizaciones implements OnInit {
-  private apiUrl = 'http://localhost:5000/api/cotizaciones';
+  menuAbierto: boolean = true;
+  tabActiva: 'pedidos' | 'fisico' | 'catalogo' | 'resenas' | 'mensajes' = 'pedidos';
+  usuario: any = null;
 
-  sidebarAbierta: boolean = true;
-  usuarioLogueado: any = null;
-
-  cotizaciones: any[] = [];
-  cotizacionesFiltradas: any[] = [];
-  resumen: any = {
-    cotizaciones_activas: 0,
-    monto_cotizado: 0,
-    pedidos_cerrados: 0,
-    monto_cerrado: 0,
-    tasa_conversion: 0
+  // Datos principales de Ventas
+  pedidos: any[] = [];
+  resenas: any[] = [];
+  mensajes: any[] = [];
+  kpis: any = {
+    total_vendido: 0,
+    total_pedidos: 0,
+    pedidos_en_linea: 0,
+    pedidos_fisicos: 0,
+    pedidos_entregados: 0,
+    ticket_promedio: 0,
+    promedio_resenas: 0,
+    total_resenas: 0
   };
+  filtroEstado: string = 'Todos';
+  cargando: boolean = true;
 
-  // Catálogos para el formulario de Nueva Cotización
-  clientes: any[] = [];
-  vendedores: any[] = [];
+  // Catálogo e insumos para Venta Física y Alta de Muebles
   productos: any[] = [];
+  accesorios: any[] = [];
+  colores: any[] = [];
+  materiales: any[] = [];
 
-  // Filtros
-  filtroEstado: string = 'TODOS';
-  textoBusqueda: string = '';
-
-  // Alertas y modales
-  mensajeAlerta: string = '';
-  tipoAlerta: 'exito' | 'error' = 'exito';
-  modalNuevaAbierto: boolean = false;
-  modalDetalleAbierto: boolean = false;
-  cotizacionSeleccionada: any = null;
-
-  // Formulario de nueva cotización
-  nuevaCotizacion = {
-    id_cliente: null as number | null,
-    id_vendedor: null as number | null
+  // ==================== VENTA EN FISICO (MOSTRADOR VISUAL) ====================
+  ventaFisica = {
+    cliente_nombre: '',
+    cliente_telefono: '',
+    cliente_direccion: '',
+    cliente_email: '',
+    metodo_pago: 'Efectivo' as 'Efectivo' | 'Tarjeta Fisica'
   };
-  productoSeleccionadoId: number | null = null;
-  cantidadSeleccionada: number = 1;
-  itemsNuevaCotizacion: Array<{
-    id_producto: number;
-    nombre: string;
-    precio_venta: number;
-    cantidad: number;
-    subtotal: number;
-  }> = [];
+
+  filtroCategoriaPos: string = 'Todos';
+  productoPosEditando: any = null;
+  itemPos = {
+    id_producto: 0,
+    cantidad: 1,
+    factor_tamano: 1.0,
+    tamano_seleccionado: 'Estándar (100%)',
+    color_seleccionado: 'Madera Natural',
+    requiere_instalacion: false,
+    accesorios_ids: [] as number[]
+  };
+
+  cotizacionPosActual: any = null;
+  itemsVentaFisica: any[] = [];
+  cotizandoPos: boolean = false;
+  guardandoVentaFisica: boolean = false;
+
+  tamanosOpciones = [
+    { etiqueta: 'Compacto (80%)', factor: 0.8 },
+    { etiqueta: 'Estándar (100%)', factor: 1.0 },
+    { etiqueta: 'Grande (130%)', factor: 1.3 },
+    { etiqueta: 'Extra Grande (160%)', factor: 1.6 },
+    { etiqueta: 'Doble Medida (200%)', factor: 2.0 }
+  ];
+
+  // ==================== ALTA DE NUEVO MUEBLE Y RECETA ====================
+  nuevoMueble = {
+    nombre: '',
+    categoria: 'Sala',
+    descripcion: '',
+    precio_venta: 4500,
+    costo_instalacion: 500,
+    largo_base_cm: 120,
+    ancho_base_cm: 60,
+    alto_base_cm: 75,
+    color_base: 'Madera Natural',
+    tiempo_estimado_horas: 10,
+    requiere_instalacion: false,
+    imagen_url: ''
+  };
+
+  materialReceta = {
+    id_material: 0,
+    cantidad_necesaria: 1,
+    escala_con_tamano: true,
+    id_rol_responsable: 6,
+    instruccion_tecnica: 'Corte y armado en taller'
+  };
+
+  recetaNueva: any[] = [];
+  subiendoFoto: boolean = false;
+  guardandoMueble: boolean = false;
+
+  // ==================== RESPUESTAS A MENSAJES DE CONTACTO ====================
+  respuestasDraft: Record<number, string> = {};
+  enviandoRespuestaId: number | null = null;
+
+  // Avisos en pantalla
+  mensajeExito: string = '';
+  mensajeError: string = '';
 
   constructor(
-    private router: Router,
-    private http: HttpClient,
+    private api: AtelierApiService,
     private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
-    const datosGuardados = localStorage.getItem('usuario_atelier');
-    if (datosGuardados) {
-      this.usuarioLogueado = JSON.parse(datosGuardados);
-      this.cargarCotizaciones();
-      this.cargarCatalogos();
-    } else {
-      this.router.navigate(['/login']);
+    const raw = localStorage.getItem('usuario_atelier');
+    if (raw) {
+      try {
+        this.usuario = JSON.parse(raw);
+      } catch {
+        this.usuario = null;
+      }
+    }
+    this.cargarTodo();
+  }
+
+  cargarTodo(): void {
+    this.cargando = true;
+    this.limpiarAvisos();
+
+    this.api.getPanelVentas().subscribe({
+      next: (res: any) => {
+        this.cargando = false;
+        if (res.success) {
+          this.pedidos = res.pedidos || [];
+          this.resenas = res.resenas || [];
+          this.kpis = res.kpis || this.kpis;
+        }
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.cargando = false;
+        this.mensajeError = 'No se pudo cargar el panel de ventas. Verifica que Flask siga activo.';
+        this.cdr.detectChanges();
+      }
+    });
+
+    this.api.getCatalogo().subscribe({
+      next: (res: any) => {
+        if (res.success) {
+          this.productos = res.productos || [];
+          this.accesorios = res.accesorios || [];
+          this.colores = res.colores || [];
+        }
+        this.cdr.detectChanges();
+      }
+    });
+
+    this.api.getPanelAlmacen().subscribe({
+      next: (res: any) => {
+        if (res.success) {
+          this.materiales = res.materiales || [];
+          if (this.materiales.length > 0 && !this.materialReceta.id_material) {
+            this.materialReceta.id_material = this.materiales[0].id_material;
+          }
+        }
+        this.cdr.detectChanges();
+      }
+    });
+
+    this.api.getMensajesContacto().subscribe({
+      next: (res: any) => {
+        if (res.success) {
+          this.mensajes = res.mensajes || [];
+          for (const m of this.mensajes) {
+            if (this.respuestasDraft[m.id_mensaje] === undefined) {
+              this.respuestasDraft[m.id_mensaje] = m.respuesta || '';
+            }
+          }
+        }
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  cambiarTab(tab: 'pedidos' | 'fisico' | 'catalogo' | 'resenas' | 'mensajes'): void {
+    this.tabActiva = tab;
+    this.limpiarAvisos();
+  }
+
+  get mensajesPendientesCount(): number {
+    return this.mensajes.filter((m) => m.estado === 'Pendiente').length;
+  }
+
+  get pedidosFiltrados(): any[] {
+    if (this.filtroEstado === 'Todos') return this.pedidos;
+    return this.pedidos.filter((p) => p.estado_pedido === this.filtroEstado);
+  }
+
+  get categoriasPos(): string[] {
+    const set = new Set<string>(['Todos']);
+    for (const p of this.productos) {
+      if (p.categoria) set.add(p.categoria);
+    }
+    return Array.from(set);
+  }
+
+  get productosPosFiltrados(): any[] {
+    if (this.filtroCategoriaPos === 'Todos') return this.productos;
+    return this.productos.filter((p) => p.categoria === this.filtroCategoriaPos);
+  }
+
+  claseEstado(estado: string): string {
+    switch (estado) {
+      case 'Validacion Almacen': return 'bg-amber-100 text-amber-800';
+      case 'Esperando Insumos': return 'bg-orange-100 text-orange-800';
+      case 'En Produccion': return 'bg-blue-100 text-blue-800';
+      case 'Listo Envio': return 'bg-indigo-100 text-indigo-800';
+      case 'En Ruta':
+      case 'Instalando': return 'bg-purple-100 text-purple-800';
+      case 'Entregado': return 'bg-emerald-100 text-emerald-800';
+      default: return 'bg-gray-100 text-gray-700';
     }
   }
 
-  get inicialesUsuario(): string {
-    const nombre = this.usuarioLogueado?.nombre || 'Admin General';
-    const partes = nombre.trim().split(/\s+/);
-    return (partes[0][0] + (partes[1]?.[0] || '')).toUpperCase();
+  // ==================== PERSONALIZADOR VISUAL DE MOSTRADOR ====================
+
+  abrirPersonalizadorPos(producto: any): void {
+    this.limpiarAvisos();
+    this.productoPosEditando = producto;
+    this.itemPos = {
+      id_producto: producto.id_producto,
+      cantidad: 1,
+      factor_tamano: 1.0,
+      tamano_seleccionado: 'Estándar (100%)',
+      color_seleccionado: producto.color_base || 'Madera Natural',
+      requiere_instalacion: Boolean(producto.requiere_instalacion),
+      accesorios_ids: []
+    };
+    this.cotizacionPosActual = null;
+    this.recalcularCotizacionPos();
   }
 
-  toggleSidebar(): void {
-    this.sidebarAbierta = !this.sidebarAbierta;
+  cerrarPersonalizadorPos(): void {
+    this.productoPosEditando = null;
+    this.cotizacionPosActual = null;
   }
 
-  mostrarMensaje(texto: string, tipo: 'exito' | 'error' = 'exito'): void {
-    this.mensajeAlerta = texto;
-    this.tipoAlerta = tipo;
+  seleccionarTamanoPos(etiqueta: string, factor: number): void {
+    this.itemPos.tamano_seleccionado = etiqueta;
+    this.itemPos.factor_tamano = factor;
+    this.recalcularCotizacionPos();
+  }
+
+  alCambiarSliderTamanoPos(): void {
+    const pct = Math.round(Number(this.itemPos.factor_tamano) * 100);
+    this.itemPos.tamano_seleccionado = `A medida (${pct}%)`;
+    this.recalcularCotizacionPos();
+  }
+
+  seleccionarColorPos(nombreColor: string): void {
+    this.itemPos.color_seleccionado = nombreColor;
+    this.recalcularCotizacionPos();
+  }
+
+  toggleAccesorioPos(idAcc: number): void {
+    const idx = this.itemPos.accesorios_ids.indexOf(idAcc);
+    if (idx >= 0) {
+      this.itemPos.accesorios_ids.splice(idx, 1);
+    } else {
+      this.itemPos.accesorios_ids.push(idAcc);
+    }
+    this.recalcularCotizacionPos();
+  }
+
+  accesorioPosActivo(idAcc: number): boolean {
+    return this.itemPos.accesorios_ids.includes(idAcc);
+  }
+
+  obtenerHexColor(nombre: string): string {
+    const found = this.colores.find((c) => c.nombre === nombre);
+    return found ? found.hex : '#c89d6c';
+  }
+
+  dimensionAjustadaPos(baseCm: number): number {
+    return Math.round((Number(baseCm) || 0) * Number(this.itemPos.factor_tamano || 1));
+  }
+
+  escalaVisualPreviewPos(): number {
+    return Math.min(1.12, Math.max(0.88, 0.78 + Number(this.itemPos.factor_tamano || 1) * 0.22));
+  }
+
+  recalcularCotizacionPos(): void {
+    if (!this.productoPosEditando) return;
+    this.cotizandoPos = true;
+    this.api.cotizarMueble({
+      id_producto: Number(this.itemPos.id_producto),
+      cantidad: Number(this.itemPos.cantidad || 1),
+      factor_tamano: Number(this.itemPos.factor_tamano || 1),
+      tamano_seleccionado: this.itemPos.tamano_seleccionado,
+      color_seleccionado: this.itemPos.color_seleccionado,
+      requiere_instalacion: this.itemPos.requiere_instalacion,
+      accesorios_ids: [...this.itemPos.accesorios_ids]
+    }).subscribe({
+      next: (res: any) => {
+        this.cotizandoPos = false;
+        if (res.success && res.cotizacion) {
+          this.cotizacionPosActual = res.cotizacion;
+        }
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.cotizandoPos = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  confirmarAgregarItemPos(): void {
+    if (!this.cotizacionPosActual) return;
+    this.itemsVentaFisica.push({
+      ...this.cotizacionPosActual,
+      accesorios_ids: [...this.itemPos.accesorios_ids]
+    });
+    this.mensajeExito = `"${this.cotizacionPosActual.producto_nombre}" agregado al ticket de mostrador.`;
+    this.cerrarPersonalizadorPos();
     this.cdr.detectChanges();
   }
 
-  cargarCotizaciones(): void {
-    this.http.get(this.apiUrl).subscribe({
+  quitarItemVentaFisica(index: number): void {
+    this.itemsVentaFisica.splice(index, 1);
+  }
+
+  get totalVentaFisica(): number {
+    return this.itemsVentaFisica.reduce((acc, it) => acc + Number(it.total_item || 0), 0);
+  }
+
+  registrarVentaFisica(): void {
+    this.limpiarAvisos();
+    if (!this.ventaFisica.cliente_nombre.trim() || !this.ventaFisica.cliente_direccion.trim()) {
+      this.mensajeError = 'Ingresa al menos el nombre y la dirección de entrega del cliente.';
+      return;
+    }
+    if (this.itemsVentaFisica.length === 0) {
+      this.mensajeError = 'Agrega al menos un mueble a la venta de mostrador.';
+      return;
+    }
+
+    this.guardandoVentaFisica = true;
+    this.api.crearVentaFisica({
+      cliente_nombre: this.ventaFisica.cliente_nombre.trim(),
+      cliente_telefono: this.ventaFisica.cliente_telefono.trim(),
+      cliente_direccion: this.ventaFisica.cliente_direccion.trim(),
+      cliente_email: this.ventaFisica.cliente_email.trim(),
+      metodo_pago: this.ventaFisica.metodo_pago,
+      id_vendedor: this.usuario?.id_usuario || 3,
+      items: this.itemsVentaFisica.map((it) => ({
+        id_producto: it.id_producto,
+        cantidad: it.cantidad,
+        factor_tamano: it.factor_tamano,
+        tamano_seleccionado: it.tamano_seleccionado,
+        color_seleccionado: it.color_seleccionado,
+        requiere_instalacion: it.requiere_instalacion,
+        accesorios_ids: it.accesorios_ids || []
+      }))
+    }).subscribe({
       next: (res: any) => {
+        this.guardandoVentaFisica = false;
         if (res.success) {
-          this.cotizaciones = res.cotizaciones || [];
-          this.resumen = res.resumen || this.resumen;
-          this.aplicarFiltros();
-          this.cdr.detectChanges();
+          this.mensajeExito = res.mensaje;
+          this.itemsVentaFisica = [];
+          this.ventaFisica = {
+            cliente_nombre: '',
+            cliente_telefono: '',
+            cliente_direccion: '',
+            cliente_email: '',
+            metodo_pago: 'Efectivo'
+          };
+          this.tabActiva = 'pedidos';
+          this.cargarTodo();
         }
+        this.cdr.detectChanges();
       },
       error: (err) => {
-        console.error('Error al cargar cotizaciones:', err);
-        this.mostrarMensaje('No se pudo conectar con Flask para cargar cotizaciones.', 'error');
+        this.guardandoVentaFisica = false;
+        this.mensajeError = err.error?.mensaje || 'Error al registrar la venta en físico.';
+        this.cdr.detectChanges();
       }
     });
   }
 
-  cargarCatalogos(): void {
-    this.http.get(`${this.apiUrl}/catalogos`).subscribe({
+  // ==================== ALTA DE NUEVO MUEBLE Y RECETA ====================
+
+  onArchivoSeleccionado(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const archivo = input.files?.[0];
+    if (!archivo) return;
+
+    this.subiendoFoto = true;
+    this.limpiarAvisos();
+    this.api.subirImagen(archivo).subscribe({
       next: (res: any) => {
+        this.subiendoFoto = false;
         if (res.success) {
-          this.clientes = res.clientes || [];
-          this.vendedores = res.vendedores || [];
-          this.productos = res.productos || [];
-          if (this.clientes.length > 0 && !this.nuevaCotizacion.id_cliente) {
-            this.nuevaCotizacion.id_cliente = this.clientes[0].id_usuario;
-          }
-          if (this.productos.length > 0 && !this.productoSeleccionadoId) {
-            this.productoSeleccionadoId = this.productos[0].id_producto;
-          }
-          this.cdr.detectChanges();
+          this.nuevoMueble.imagen_url = res.url;
+          this.mensajeExito = 'Fotografía subida correctamente.';
         }
+        this.cdr.detectChanges();
       },
-      error: (err) => console.error('Error al cargar catálogos:', err)
+      error: (err) => {
+        this.subiendoFoto = false;
+        this.mensajeError = err.error?.mensaje || 'No se pudo subir la fotografía.';
+        this.cdr.detectChanges();
+      }
     });
   }
 
-  // --- FILTROS ---
-  seleccionarEstado(estado: string): void {
-    this.filtroEstado = estado;
-    this.aplicarFiltros();
-  }
-
-  aplicarFiltros(): void {
-    const busqueda = this.textoBusqueda.toLowerCase().trim();
-    this.cotizacionesFiltradas = this.cotizaciones.filter((c) => {
-      const coincideEstado =
-        this.filtroEstado === 'TODOS' || c.estado_pedido === this.filtroEstado;
-      const coincideTexto =
-        !busqueda ||
-        String(c.id_pedido).includes(busqueda) ||
-        (c.cliente_nombre || '').toLowerCase().includes(busqueda) ||
-        (c.vendedor_nombre || '').toLowerCase().includes(busqueda);
-      return coincideEstado && coincideTexto;
-    });
-  }
-
-  contarPorEstado(estado: string): number {
-    if (estado === 'TODOS') return this.cotizaciones.length;
-    return this.cotizaciones.filter((c) => c.estado_pedido === estado).length;
-  }
-
-  claseBadgeEstado(estado: string): string {
-    switch (estado) {
-      case 'Cotizacion':
-        return 'bg-amber-50 text-amber-700 border border-amber-200';
-      case 'Pagado':
-        return 'bg-blue-50 text-blue-700 border border-blue-200';
-      case 'En Produccion':
-        return 'bg-purple-50 text-purple-700 border border-purple-200';
-      case 'Listo Envio':
-        return 'bg-cyan-50 text-cyan-700 border border-cyan-200';
-      case 'Entregado':
-        return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
-      default:
-        return 'bg-gray-100 text-gray-600';
+  agregarMaterialAReceta(): void {
+    this.limpiarAvisos();
+    const idMat = Number(this.materialReceta.id_material);
+    const cant = Number(this.materialReceta.cantidad_necesaria);
+    if (!idMat || cant <= 0) {
+      this.mensajeError = 'Selecciona un material y escribe una cantidad mayor a 0.';
+      return;
     }
-  }
 
-  // --- CREAR NUEVA COTIZACIÓN ---
-  abrirModalNueva(): void {
-    this.itemsNuevaCotizacion = [];
-    this.cantidadSeleccionada = 1;
-    this.nuevaCotizacion = {
-      id_cliente: this.clientes[0]?.id_usuario || null,
-      id_vendedor: this.usuarioLogueado?.id_usuario || this.vendedores[0]?.id_usuario || null
-    };
-    this.productoSeleccionadoId = this.productos[0]?.id_producto || null;
-    this.modalNuevaAbierto = true;
-  }
+    const matInfo = this.materiales.find((m) => Number(m.id_material) === idMat);
+    if (!matInfo) return;
 
-  agregarProductoACotizacion(): void {
-    if (!this.productoSeleccionadoId || this.cantidadSeleccionada <= 0) return;
-    const prod = this.productos.find((p) => p.id_producto === Number(this.productoSeleccionadoId));
-    if (!prod) return;
-
-    const existente = this.itemsNuevaCotizacion.find((i) => i.id_producto === prod.id_producto);
+    const existente = this.recetaNueva.find((r) => r.id_material === idMat);
     if (existente) {
-      existente.cantidad += Number(this.cantidadSeleccionada);
-      existente.subtotal = Number(prod.precio_venta) * existente.cantidad;
+      existente.cantidad_necesaria = Number((existente.cantidad_necesaria + cant).toFixed(2));
     } else {
-      const cant = Number(this.cantidadSeleccionada);
-      this.itemsNuevaCotizacion.push({
-        id_producto: prod.id_producto,
-        nombre: prod.nombre,
-        precio_venta: Number(prod.precio_venta),
-        cantidad: cant,
-        subtotal: Number(prod.precio_venta) * cant
+      this.recetaNueva.push({
+        id_material: idMat,
+        material_nombre: matInfo.nombre,
+        unidad_medida: matInfo.unidad_medida,
+        cantidad_necesaria: cant,
+        escala_con_tamano: this.materialReceta.escala_con_tamano,
+        id_rol_responsable: Number(this.materialReceta.id_rol_responsable),
+        instruccion_tecnica: this.materialReceta.instruccion_tecnica.trim() || 'Proceso de fabricación'
       });
     }
-    this.cantidadSeleccionada = 1;
+
+    this.materialReceta.cantidad_necesaria = 1;
+    this.materialReceta.instruccion_tecnica = 'Corte y armado en taller';
   }
 
-  quitarProducto(index: number): void {
-    this.itemsNuevaCotizacion.splice(index, 1);
+  quitarMaterialReceta(index: number): void {
+    this.recetaNueva.splice(index, 1);
   }
 
-  get totalNuevaCotizacion(): number {
-    return this.itemsNuevaCotizacion.reduce((acc, it) => acc + it.subtotal, 0);
-  }
-
-  guardarCotizacion(): void {
-    if (!this.nuevaCotizacion.id_cliente) {
-      this.mostrarMensaje('Selecciona un cliente para la cotización.', 'error');
+  guardarNuevoMueble(): void {
+    this.limpiarAvisos();
+    if (!this.nuevoMueble.nombre.trim() || Number(this.nuevoMueble.precio_venta) <= 0) {
+      this.mensajeError = 'Ingresa el nombre del mueble y un precio de venta válido.';
       return;
     }
-    if (this.itemsNuevaCotizacion.length === 0) {
-      this.mostrarMensaje('Agrega al menos un mueble antes de guardar.', 'error');
+    if (this.recetaNueva.length === 0) {
+      this.mensajeError = 'Agrega al menos un material en la receta de fabricación.';
       return;
     }
 
-    const payload = {
-      id_cliente: this.nuevaCotizacion.id_cliente,
-      id_vendedor: this.nuevaCotizacion.id_vendedor,
-      items: this.itemsNuevaCotizacion.map((i) => ({
-        id_producto: i.id_producto,
-        cantidad: i.cantidad
-      }))
-    };
-
-    this.http.post(this.apiUrl, payload).subscribe({
+    this.guardandoMueble = true;
+    this.api.crearProductoConReceta({
+      ...this.nuevoMueble,
+      receta: this.recetaNueva
+    }).subscribe({
       next: (res: any) => {
+        this.guardandoMueble = false;
         if (res.success) {
-          this.modalNuevaAbierto = false;
-          this.mostrarMensaje(res.mensaje, 'exito');
-          this.cargarCotizaciones();
+          this.mensajeExito = res.mensaje;
+          this.nuevoMueble = {
+            nombre: '',
+            categoria: 'Sala',
+            descripcion: '',
+            precio_venta: 4500,
+            costo_instalacion: 500,
+            largo_base_cm: 120,
+            ancho_base_cm: 60,
+            alto_base_cm: 75,
+            color_base: 'Madera Natural',
+            tiempo_estimado_horas: 10,
+            requiere_instalacion: false,
+            imagen_url: ''
+          };
+          this.recetaNueva = [];
+          this.cargarTodo();
         }
+        this.cdr.detectChanges();
       },
       error: (err) => {
-        this.mostrarMensaje(err.error?.mensaje || 'Error al guardar la cotización.', 'error');
+        this.guardandoMueble = false;
+        this.mensajeError = err.error?.mensaje || 'No se pudo dar de alta el mueble.';
+        this.cdr.detectChanges();
       }
     });
   }
 
-  // --- APROBAR / ELIMINAR / DETALLE ---
-  aprobarCotizacion(cot: any): void {
-    if (!confirm(`¿Convertir la Cotización #${cot.id_pedido} a pedido Pagado y enviarla al taller?`)) {
+  // ==================== MENSAJES DE CONTACTO ====================
+
+  responderMensaje(msg: any): void {
+    this.limpiarAvisos();
+    const texto = (this.respuestasDraft[msg.id_mensaje] || '').trim();
+    if (!texto) {
+      this.mensajeError = 'Escribe tu respuesta antes de enviarla al cliente.';
       return;
     }
-    this.http.put(`${this.apiUrl}/${cot.id_pedido}/aprobar`, {}).subscribe({
+
+    this.enviandoRespuestaId = msg.id_mensaje;
+    this.api.responderMensajeContacto(msg.id_mensaje, texto, this.usuario?.id_usuario || 3).subscribe({
       next: (res: any) => {
+        this.enviandoRespuestaId = null;
         if (res.success) {
-          this.modalDetalleAbierto = false;
-          this.mostrarMensaje(res.mensaje, 'exito');
-          this.cargarCotizaciones();
+          this.mensajeExito = res.mensaje;
+          this.cargarTodo();
         }
+        this.cdr.detectChanges();
       },
       error: (err) => {
-        this.mostrarMensaje(err.error?.mensaje || 'Error al aprobar cotización.', 'error');
+        this.enviandoRespuestaId = null;
+        this.mensajeError = err.error?.mensaje || 'No se pudo enviar la respuesta.';
+        this.cdr.detectChanges();
       }
     });
   }
 
-  eliminarCotizacion(cot: any): void {
-    if (!confirm(`¿Eliminar la Cotización #${cot.id_pedido}? Esta acción no se puede deshacer.`)) {
-      return;
-    }
-    this.http.delete(`${this.apiUrl}/${cot.id_pedido}`).subscribe({
-      next: (res: any) => {
-        if (res.success) {
-          this.mostrarMensaje(res.mensaje, 'exito');
-          this.cargarCotizaciones();
-        }
-      },
-      error: (err) => {
-        this.mostrarMensaje(err.error?.mensaje || 'No se pudo eliminar la cotización.', 'error');
-      }
-    });
-  }
-
-  verDetalle(cot: any): void {
-    this.cotizacionSeleccionada = cot;
-    this.modalDetalleAbierto = true;
-  }
-
-  exportarCSV(): void {
-    const encabezados = ['Folio,Fecha,Cliente,Vendedor,Estado,Total MXN'];
-    const filas = this.cotizacionesFiltradas.map(
-      (c) =>
-        `#${c.id_pedido},"${c.fecha_pedido}","${c.cliente_nombre}","${c.vendedor_nombre}",${c.estado_pedido},${c.total}`
-    );
-    const csv = '\uFEFF' + [encabezados, ...filas].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `Cotizaciones_Atelier_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  }
-
-  cerrarSesion(): void {
-    localStorage.removeItem('usuario_atelier');
-    this.router.navigate(['/login']);
+  limpiarAvisos(): void {
+    this.mensajeExito = '';
+    this.mensajeError = '';
   }
 }
