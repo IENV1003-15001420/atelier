@@ -1,0 +1,28 @@
+<div class="fixed inset-x-0 bottom-0 z-50 flex flex-col items-center gap-2 p-3 pointer-events-none"
+     style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom));">
+
+  @if (pwa.sinConexion()) {
+    <div class="pointer-events-auto w-full max-w-md rounded-xl bg-stone-800 text-white text-sm px-4 py-2 shadow-lg">
+      Sin conexión · Estás viendo la información guardada.
+    </div>
+  }
+
+  @if (pwa.hayActualizacion()) {
+    <div class="pointer-events-auto w-full max-w-md rounded-xl bg-[#6E121E] text-white text-sm px-4 py-3 shadow-lg flex items-center justify-between gap-3">
+      <span>Hay una nueva versión de Atelier.</span>
+      <button type="button" (click)="pwa.actualizar()"
+              class="rounded-lg bg-white/20 hover:bg-white/30 px-3 py-1 font-semibold">Actualizar</button>
+    </div>
+  }
+
+  @if (pwa.puedeInstalar()) {
+    <div class="pointer-events-auto w-full max-w-md rounded-xl bg-white text-stone-800 text-sm px-4 py-3 shadow-lg border border-stone-200 flex items-center justify-between gap-3">
+      <span>Instala Atelier en tu dispositivo.</span>
+      <span class="flex gap-2">
+        <button type="button" (click)="pwa.descartarInstalacion()" class="px-2 py-1 text-stone-500">Ahora no</button>
+        <button type="button" (click)="pwa.instalar()"
+                class="rounded-lg bg-[#6E121E] text-white px-3 py-1 font-semibold">Instalar</button>
+      </span>
+    </div>
+  }
+</div>

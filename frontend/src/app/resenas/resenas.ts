@@ -12,7 +12,7 @@ import { SidebarComponent } from '../shared/sidebar/sidebar';
   templateUrl: './resenas.html'
 })
 export class Resenas implements OnInit {
-  private apiUrl = 'http://localhost:5000/api/resenas';
+  private apiUrl = '/api/resenas';
 
   sidebarAbierta: boolean = true;
   usuarioLogueado: any = null;
@@ -81,7 +81,7 @@ export class Resenas implements OnInit {
       },
       error: (err) => {
         console.error('Error al cargar reseñas:', err);
-        this.mostrarMensaje('No se pudo conectar con Flask en el puerto 5000.', 'error');
+        this.mostrarMensaje('No se pudo conectar con Flask en el puerto 5001.', 'error');
       }
     });
   }

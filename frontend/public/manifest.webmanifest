@@ -1,4 +1,5 @@
 {
+  "id": "/",
   "name": "Atelier · Carpintería y Mueblería MaderaFina",
   "short_name": "Atelier",
   "description": "Catálogo de muebles a medida, carrito de compra y rastreo de producción en tiempo real.",
@@ -27,6 +28,34 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "categories": [
+    "shopping",
+    "lifestyle"
+  ],
+  "shortcuts": [
+    {
+      "name": "Catálogo",
+      "short_name": "Catálogo",
+      "url": "/ecommerce",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Iniciar sesión",
+      "short_name": "Acceder",
+      "url": "/login",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }

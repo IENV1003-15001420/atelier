@@ -1,124 +1,709 @@
 <div class="flex h-screen bg-[#fcfbfa] font-sans text-gray-800 overflow-hidden">
 
-  <!-- BARRA LATERAL DINÁMICA POR ROL -->
-  <app-sidebar [abierta]="sidebarAbierta"></app-sidebar>
+  <!-- Barra lateral compartida -->
+  <app-sidebar [abierta]="menuAbierto"></app-sidebar>
 
-  <!-- CONTENIDO PRINCIPAL -->
-  <main class="flex-1 p-8 overflow-y-auto transition-all duration-300">
+  <!-- Contenido principal -->
+  <div class="flex-1 flex flex-col overflow-hidden">
 
-    <!-- Encabezado superior -->
-    <header class="flex justify-between items-center mb-8">
-      <div class="flex items-center gap-4">
-        <button (click)="toggleSidebar()" class="text-gray-500 hover:text-[#6b1d24] transition-colors p-2 text-2xl focus:outline-none">
-          ☰
+    <!-- Encabezado superior con íconos en guinda #5b191e -->
+    <header class="bg-white border-b border-gray-200 px-6 py-4 flex flex-wrap justify-between items-center gap-4 shrink-0">
+      <div class="flex items-center gap-3">
+        <button type="button" (click)="menuAbierto = !menuAbierto"
+                class="w-9 h-9 rounded-lg border border-gray-200 hover:bg-gray-100 flex items-center justify-center cursor-pointer text-[#5b191e]">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
         </button>
-        <div class="bg-white px-4 py-2 rounded-full border border-gray-200 text-sm shadow-sm text-gray-600">
-          🏢 Taller Central - León, Gto. ⌄
+        <div class="flex items-center gap-3">
+          <img src="/logo_atelier.png" alt="Atelier" class="w-12 h-8 object-contain hidden sm:block">
+          <div>
+            <span class="text-[10px] uppercase tracking-widest text-[#b89b82] font-semibold">Dirección General</span>
+            <h1 class="text-xl font-serif text-[#5b191e] leading-tight">Dashboard Ejecutivo de Mueblería Atelier</h1>
+          </div>
         </div>
       </div>
-      <div class="flex items-center gap-4">
-        <div class="text-right leading-tight">
-          <strong class="block text-sm text-gray-800">{{ usuario?.nombre || 'Administrador' }}</strong>
-          <span class="text-[11px] text-gray-500">{{ usuario?.nombre_rol || 'Administrador' }}</span>
+
+      <div class="flex items-center gap-3">
+        <button type="button" (click)="cargarTodo()"
+                class="px-3.5 py-2 rounded-lg border border-gray-200 text-xs font-semibold hover:bg-gray-50 cursor-pointer flex items-center gap-2 text-[#5b191e]">
+          <svg class="w-4 h-4 text-[#5b191e]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          <span>Actualizar KPIs</span>
+        </button>
+        <div class="text-right leading-tight hidden sm:block" *ngIf="usuario">
+          <strong class="block text-xs text-gray-800">{{ usuario.nombre }}</strong>
+          <span class="text-[10px] text-gray-500">{{ usuario.nombre_rol }}</span>
         </div>
-        <div class="w-10 h-10 bg-[#5c4938] text-white rounded-full flex justify-center items-center font-bold text-sm shadow-md">
-          {{ (usuario?.nombre || 'AD').slice(0, 2).toUpperCase() }}
-        </div>
-        <a href="javascript:void(0)" (click)="cerrarSesion()" class="text-[#6b1d24] text-xs font-semibold hover:underline">Salir</a>
       </div>
     </header>
 
-    <!-- Gráfica Principal -->
-    <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100 mb-6">
-      <div class="relative w-full h-[300px]">
-        <canvas #graficaVentas></canvas>
-      </div>
+    <!-- Pestañas del Administrador con íconos en guinda #5b191e -->
+    <div class="bg-white border-b border-gray-200 px-6 flex flex-wrap gap-2 shrink-0">
+      <button type="button" (click)="cambiarTab('kpis')"
+              [ngClass]="tabActiva === 'kpis' ? 'border-b-2 border-[#5b191e] text-[#5b191e] font-semibold' : 'text-gray-500 hover:text-[#5b191e]'"
+              class="px-4 py-3 text-xs cursor-pointer transition-colors flex items-center gap-2">
+        <img src="/iconos/dashboard.png" alt="KPIs" class="w-4 h-4 object-contain">
+        <span>Resumen Ejecutivo y KPIs</span>
+      </button>
+      <button type="button" (click)="cambiarTab('muebles')"
+              [ngClass]="tabActiva === 'muebles' ? 'border-b-2 border-[#5b191e] text-[#5b191e] font-semibold' : 'text-gray-500 hover:text-[#5b191e]'"
+              class="px-4 py-3 text-xs cursor-pointer transition-colors flex items-center gap-2">
+        <svg class="w-4 h-4 text-[#5b191e]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 12V7a3 3 0 013-3h10a3 3 0 013 3v5M2 12h20v5a2 2 0 01-2 2H4a2 2 0 01-2-2v-5zm3 7v2m14-2v2"/>
+        </svg>
+        <span>Muebles y Personalización ({{ productos.length }})</span>
+      </button>
+      <button type="button" (click)="cambiarTab('proveedores')"
+              [ngClass]="tabActiva === 'proveedores' ? 'border-b-2 border-[#5b191e] text-[#5b191e] font-semibold' : 'text-gray-500 hover:text-[#5b191e]'"
+              class="px-4 py-3 text-xs cursor-pointer transition-colors flex items-center gap-2">
+        <svg class="w-4 h-4 text-[#5b191e]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M4 21V9l6 4V9l6 4V5h4v16"/>
+        </svg>
+        <span>Alta de Proveedores ({{ proveedores.length }})</span>
+      </button>
+      <button type="button" (click)="cambiarTab('insumos')"
+              [ngClass]="tabActiva === 'insumos' ? 'border-b-2 border-[#5b191e] text-[#5b191e] font-semibold' : 'text-gray-500 hover:text-[#5b191e]'"
+              class="px-4 py-3 text-xs cursor-pointer transition-colors flex items-center gap-2">
+        <img src="/iconos/compras.png" alt="Insumos" class="w-4 h-4 object-contain">
+        <span>Alta de Insumos / Productos ({{ materiales.length }})</span>
+      </button>
     </div>
 
-    <!-- KPIs Intermedios -->
-    <div class="flex bg-white rounded-xl shadow-sm border border-gray-100 mb-6">
-      <div class="flex-1 text-center p-6 border-r border-gray-100">
-        <span class="block text-[11px] text-gray-500 tracking-widest mb-2">GANANCIA LIBRE</span>
-        <span class="text-xl font-bold text-gray-800">58.6%</span>
+    <!-- Área con scroll -->
+    <main class="flex-1 overflow-y-auto p-6 space-y-6">
+
+      <!-- Avisos globales -->
+      <div *ngIf="mensajeExito" class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex justify-between items-center">
+        <span>{{ mensajeExito }}</span>
+        <button type="button" (click)="mensajeExito = ''" class="text-xs font-bold cursor-pointer">✕</button>
       </div>
-      <div class="flex-1 text-center p-6 border-r border-gray-100">
-        <span class="block text-[11px] text-gray-500 tracking-widest mb-2">DESPERDICIO DE MADERA</span>
-        <span class="text-xl font-bold text-gray-800">4.1%</span>
-      </div>
-      <div class="flex-1 text-center p-6">
-        <span class="block text-[11px] text-gray-500 tracking-widest mb-2">COSTO DE PINTURA POR M2</span>
-        <span class="text-xl font-bold text-gray-800">$412 MXN</span>
-      </div>
-    </div>
-
-    <!-- Sección Inferior: Embudo y Colores -->
-    <div class="grid grid-cols-2 gap-6">
-
-      <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100 flex flex-col">
-        <div class="flex justify-between text-[10px] mb-2">
-          <span class="uppercase tracking-wide text-[#b89b82]">VENTAS POR INTERNET</span>
-          <span class="text-[#4a5568] font-medium">Cierres de Venta: 14.8%</span>
-        </div>
-        <h4 class="text-lg text-gray-800 mb-4">Proceso de Ventas a Medida</h4>
-
-        <div class="flex justify-between py-3 border-b border-gray-100 text-sm text-gray-600">
-          <span>Personas viendo el Catálogo</span>
-          <strong class="text-gray-900">4,120</strong>
-        </div>
-        <div class="flex justify-between py-3 border-b border-gray-100 text-sm text-gray-600">
-          <span>Cotizaciones Solicitadas</span>
-          <strong class="text-gray-900">618 <span class="text-gray-400 text-xs font-normal">(15%)</span></strong>
-        </div>
-        <div class="flex justify-between py-3 border-b border-gray-100 text-sm text-gray-600">
-          <span>Muestras de Color Enviadas</span>
-          <strong class="text-gray-900">184 <span class="text-gray-400 text-xs font-normal">(4.4%)</span></strong>
-        </div>
-        <div class="flex justify-between py-3 text-sm text-[#5b1e24] font-medium">
-          <span>Ventas Cerradas (Con Anticipo)</span>
-          <strong class="text-[#5b1e24]">91 <span class="text-[#7a484c] text-xs font-normal">(2.2%)</span></strong>
-        </div>
-
-        <div class="mt-4 bg-[#f8f5f4] rounded-md p-3 flex justify-between items-center text-sm">
-          <span class="text-gray-700 flex items-center gap-2">
-            <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
-            8 Clientes Esperando Respuesta
-          </span>
-          <a routerLink="/cotizaciones" class="text-[#5b1e24] font-semibold text-xs hover:underline">Ir a Cotizaciones</a>
-        </div>
+      <div *ngIf="mensajeError" class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex justify-between items-center">
+        <span>{{ mensajeError }}</span>
+        <button type="button" (click)="mensajeError = ''" class="text-xs font-bold cursor-pointer">✕</button>
       </div>
 
-      <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-        <div class="flex justify-between text-[10px] text-gray-400 mb-2">
-          <span class="uppercase tracking-wide">Catálogo de Colores</span>
-          <span class="uppercase tracking-wide">Colección Ébano</span>
-        </div>
-        <h4 class="text-lg text-gray-800 mb-6">Colores Más Solicitados</h4>
-        <div class="flex gap-4">
-          <div class="flex-1 bg-[#6b1d24] text-white rounded-lg p-4 flex flex-col justify-between">
-            <span class="text-[10px] opacity-80 tracking-widest">COLOR</span>
-            <div class="mt-6">
-              <strong class="block text-sm">Rojo Cetro</strong>
-              <span class="text-[10px] opacity-70">Barniz Cerezo</span>
-            </div>
+      <!-- ================================================================= -->
+      <!-- TAB 1: DASHBOARD EJECUTIVO Y KPIS PRINCIPALES                     -->
+      <!-- ================================================================= -->
+      <section *ngIf="tabActiva === 'kpis'" class="space-y-6">
+
+        <div *ngIf="cargando" class="py-12 text-center text-sm text-gray-400">Calculando indicadores en tiempo real...</div>
+
+        <div *ngIf="!cargando" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-gradient-to-br from-[#4a181e] to-[#5b191e] text-white rounded-2xl shadow-md p-5">
+            <span class="text-[11px] uppercase tracking-wider text-white/75">Ventas Totales</span>
+            <strong class="block text-2xl font-serif mt-1">
+              {{ kpis.ventas_totales | currency:'MXN':'symbol-narrow':'1.2-2' }}
+            </strong>
+            <span class="text-[11px] text-white/80 mt-2 block">
+              {{ kpis.total_pedidos }} pedido(s) confirmados
+            </span>
           </div>
-          <div class="flex-1 bg-[#d8e8f8] text-gray-800 rounded-lg p-4 flex flex-col justify-between">
-            <span class="text-[10px] text-blue-400 tracking-widest">COLOR</span>
-            <div class="mt-6">
-              <strong class="block text-sm">Nantucket</strong>
-              <span class="text-[10px] text-gray-500">Acabado Ceniza</span>
-            </div>
+
+          <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+            <span class="text-[11px] uppercase tracking-wider text-gray-400">Rentabilidad Neta</span>
+            <strong class="block text-2xl font-serif text-emerald-700 mt-1">{{ kpis.rentabilidad_pct }}%</strong>
+            <span class="text-[11px] text-gray-500 mt-2 block">
+              Ganancia: <strong class="text-gray-800">{{ kpis.ganancia_neta | currency:'MXN':'symbol-narrow':'1.2-2' }}</strong>
+            </span>
           </div>
-          <div class="flex-1 bg-[#f7f4f0] text-gray-800 border border-gray-200 rounded-lg p-4 flex flex-col justify-between">
-            <span class="text-[10px] text-gray-400 tracking-widest">COLOR</span>
-            <div class="mt-6">
-              <strong class="block text-sm">Blanco Brillante</strong>
-              <span class="text-[10px] text-gray-500">Laca Blanca</span>
-            </div>
+
+          <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+            <span class="text-[11px] uppercase tracking-wider text-gray-400">Impacto de Mermas</span>
+            <strong class="block text-2xl font-serif text-red-700 mt-1">
+              {{ kpis.costo_mermas | currency:'MXN':'symbol-narrow':'1.2-2' }}
+            </strong>
+            <span class="text-[11px] text-gray-500 mt-2 block">
+              {{ kpis.total_mermas }} incidente(s) de merma en taller
+            </span>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+            <span class="text-[11px] uppercase tracking-wider text-gray-400">Calidad y Bodega</span>
+            <strong class="block text-2xl font-serif text-amber-600 mt-1">★ {{ kpis.promedio_resenas }} / 5</strong>
+            <span class="text-[11px] text-gray-500 mt-2 block">
+              {{ kpis.total_resenas }} reseña(s) • {{ kpis.terminados_disponibles }} mueble(s) terminado(s)
+            </span>
           </div>
         </div>
-      </div>
 
-    </div>
+        <div *ngIf="!cargando" class="grid lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
+            <div class="flex justify-between items-center">
+              <h2 class="text-lg font-serif text-[#5b191e]">Rentabilidad y Estructura de Costos</h2>
+              <span class="text-xs text-gray-400">Sobre ventas totales</span>
+            </div>
 
-  </main>
+            <div class="space-y-3 text-xs">
+              <div>
+                <div class="flex justify-between mb-1">
+                  <span class="font-semibold text-gray-700">Ventas en Línea</span>
+                  <strong>{{ kpis.ventas_linea | currency:'MXN':'symbol-narrow':'1.2-2' }} ({{ porcentajeSobreVentas(kpis.ventas_linea) }}%)</strong>
+                </div>
+                <div class="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-sky-600 rounded-full" [style.width.%]="porcentajeSobreVentas(kpis.ventas_linea)"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between mb-1">
+                  <span class="font-semibold text-gray-700">Ventas en Físico (Mostrador)</span>
+                  <strong>{{ kpis.ventas_fisico | currency:'MXN':'symbol-narrow':'1.2-2' }} ({{ porcentajeSobreVentas(kpis.ventas_fisico) }}%)</strong>
+                </div>
+                <div class="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-[#5c4938] rounded-full" [style.width.%]="porcentajeSobreVentas(kpis.ventas_fisico)"></div>
+                </div>
+              </div>
+
+              <div class="pt-2 border-t border-gray-100">
+                <div class="flex justify-between mb-1">
+                  <span class="font-semibold text-gray-700">Costo de Materia Prima (Recetas)</span>
+                  <strong>{{ kpis.costo_materiales | currency:'MXN':'symbol-narrow':'1.2-2' }} ({{ porcentajeSobreVentas(kpis.costo_materiales) }}%)</strong>
+                </div>
+                <div class="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-amber-500 rounded-full" [style.width.%]="porcentajeSobreVentas(kpis.costo_materiales)"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between mb-1">
+                  <span class="font-semibold text-gray-700">Costo por Mermas</span>
+                  <strong class="text-red-700">{{ kpis.costo_mermas | currency:'MXN':'symbol-narrow':'1.2-2' }} ({{ porcentajeSobreVentas(kpis.costo_mermas) }}%)</strong>
+                </div>
+                <div class="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-red-600 rounded-full" [style.width.%]="porcentajeSobreVentas(kpis.costo_mermas)"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between mb-1">
+                  <span class="font-semibold text-emerald-800">Ganancia Neta Estimada</span>
+                  <strong class="text-emerald-700">{{ kpis.ganancia_neta | currency:'MXN':'symbol-narrow':'1.2-2' }} ({{ kpis.rentabilidad_pct }}%)</strong>
+                </div>
+                <div class="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-emerald-600 rounded-full" [style.width.%]="porcentajeSobreVentas(kpis.ganancia_neta)"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-5">
+            <div>
+              <h2 class="text-lg font-serif text-[#5b191e] mb-3">Muebles con Mayores Ingresos</h2>
+              <div *ngIf="topProductos.length === 0" class="text-xs text-gray-400">Sin ventas registradas aún.</div>
+              <div class="space-y-2.5 text-xs">
+                <div *ngFor="let tp of topProductos">
+                  <div class="flex justify-between mb-1">
+                    <span class="font-semibold text-gray-800 truncate pr-2">{{ tp.nombre }} ({{ tp.unidades }} pza)</span>
+                    <strong class="text-[#5b191e] shrink-0">{{ tp.ingresos | currency:'MXN':'symbol-narrow':'1.0-0' }}</strong>
+                  </div>
+                  <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+                    <div class="h-full bg-[#5b191e] rounded-full" [style.width.%]="porcentajeTopProducto(tp.ingresos)"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-gray-100">
+              <h3 class="text-sm font-semibold text-gray-800 mb-2.5">Estado Operativo de Pedidos</h3>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                <div *ngFor="let est of pedidosPorEstado" class="p-2.5 rounded-xl bg-[#fcfbfa] border border-gray-100">
+                  <span class="text-[10px] text-gray-500 block">{{ est.estado_pedido }}</span>
+                  <strong class="text-base text-gray-800">{{ est.cantidad }}</strong>
+                  <span class="text-[10px] text-[#5b191e] block">{{ est.monto | currency:'MXN':'symbol-narrow':'1.0-0' }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="!cargando" class="grid lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+            <div class="flex justify-between items-center mb-4">
+              <h2 class="text-lg font-serif text-[#5b191e]">Alertas de Stock Bajo en Almacén</h2>
+              <a routerLink="/almacen" class="text-xs font-semibold text-[#5b191e] hover:underline">Ir a Almacén →</a>
+            </div>
+            <div *ngIf="stockBajo.length === 0" class="py-6 text-center text-xs text-emerald-700 bg-emerald-50 rounded-xl">
+              Todos los insumos están por encima de su stock mínimo.
+            </div>
+            <div class="space-y-2" *ngIf="stockBajo.length > 0">
+              <div *ngFor="let s of stockBajo"
+                   class="p-3 rounded-xl bg-red-50/70 border border-red-200 flex justify-between items-center text-xs">
+                <div>
+                  <strong class="text-gray-800 block">{{ s.nombre }}</strong>
+                  <span class="text-[11px] text-gray-500">Mínimo requerido: {{ s.stock_minimo }} {{ s.unidad_medida }}</span>
+                </div>
+                <strong class="text-red-700">{{ s.stock_actual }} {{ s.unidad_medida }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+            <div class="flex justify-between items-center mb-4">
+              <h2 class="text-lg font-serif text-[#5b191e]">Últimas Mermas en Producción</h2>
+              <a routerLink="/armado" class="text-xs font-semibold text-[#5b191e] hover:underline">Ir a Producción →</a>
+            </div>
+            <div *ngIf="mermasRecientes.length === 0" class="py-6 text-center text-xs text-gray-400">
+              No se han reportado mermas recientes.
+            </div>
+            <div class="space-y-2" *ngIf="mermasRecientes.length > 0">
+              <div *ngFor="let m of mermasRecientes"
+                   class="p-3 rounded-xl bg-[#fcfbfa] border border-gray-200 text-xs">
+                <div class="flex justify-between items-center">
+                  <strong class="text-gray-800">Pedido #{{ m.id_pedido }} • {{ m.material_nombre }}</strong>
+                  <strong class="text-red-700">-{{ m.costo_merma | currency:'MXN':'symbol-narrow':'1.2-2' }}</strong>
+                </div>
+                <p class="text-[11px] text-gray-600 mt-0.5">
+                  {{ m.tipo_merma }} ({{ m.cantidad_merma }} {{ m.unidad_medida }}) — "{{ m.motivo }}"
+                </p>
+                <span class="text-[10px] text-gray-400">{{ m.fecha_registro }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 2: ALTA DE MUEBLES + 3 COLORES + 3 ACCESORIOS + COMBINACIONES -->
+      <!-- ================================================================= -->
+      <section *ngIf="tabActiva === 'muebles'" class="space-y-6">
+
+        <!-- Selector de modo: Nuevo mueble vs Editar existente -->
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex gap-2">
+            <button type="button" (click)="cambiarModoMueble('nuevo')"
+                    [ngClass]="modoMueble === 'nuevo' ? 'bg-[#5b191e] text-white' : 'bg-gray-100 text-gray-700'"
+                    class="px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">
+              + Dar de Alta Mueble Nuevo
+            </button>
+            <button type="button" (click)="cambiarModoMueble('existente')"
+                    [ngClass]="modoMueble === 'existente' ? 'bg-[#5b191e] text-white' : 'bg-gray-100 text-gray-700'"
+                    class="px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">
+              Configurar Colores, Accesorios y Fotos de Mueble Existente
+            </button>
+          </div>
+
+          <div *ngIf="modoMueble === 'existente'" class="flex items-center gap-2 text-xs">
+            <label class="text-gray-500 font-semibold">Mueble:</label>
+            <select [(ngModel)]="idProductoConfigEditar" (change)="cargarPersonalizacionDeExistente()"
+                    class="px-3 py-2 border border-gray-200 rounded-lg text-xs bg-white font-semibold">
+              <option *ngFor="let p of productos" [ngValue]="p.id_producto">{{ p.nombre }}</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- DATOS BASE + RECETA (SOLO CUANDO ES MUEBLE NUEVO) -->
+        <div *ngIf="modoMueble === 'nuevo'" class="grid lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
+            <h2 class="text-lg font-serif text-[#5b191e]">1. Datos Base del Mueble</h2>
+
+            <div class="grid sm:grid-cols-2 gap-3 text-sm">
+              <div class="sm:col-span-2">
+                <label class="block text-xs text-gray-500 mb-1">Nombre del mueble *</label>
+                <input type="text" [(ngModel)]="nuevoMueble.nombre" placeholder="Ej. Credenza Nórdica de Nogal"
+                       class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm">
+              </div>
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">Categoría</label>
+                <select [(ngModel)]="nuevoMueble.categoria" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white">
+                  <option value="Sala">Sala</option>
+                  <option value="Comedor">Comedor</option>
+                  <option value="Recámara">Recámara</option>
+                  <option value="Oficina">Oficina</option>
+                  <option value="Exterior">Exterior</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">Precio venta base ($) *</label>
+                <input type="number" min="1" [(ngModel)]="nuevoMueble.precio_venta"
+                       class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm">
+              </div>
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">Costo instalación ($)</label>
+                <input type="number" min="0" [(ngModel)]="nuevoMueble.costo_instalacion"
+                       class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm">
+              </div>
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">Tiempo estimado (hrs)</label>
+                <input type="number" min="1" [(ngModel)]="nuevoMueble.tiempo_estimado_horas"
+                       class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm">
+              </div>
+              <div class="sm:col-span-2 grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-[11px] font-semibold text-[#5b191e] mb-1">Largo (cm)</label>
+                  <input type="number" min="10" [(ngModel)]="nuevoMueble.largo_base_cm" class="w-full px-3 py-1.5 border border-gray-200 rounded-lg text-sm">
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-[#5b191e] mb-1">Ancho (cm)</label>
+                  <input type="number" min="5" [(ngModel)]="nuevoMueble.ancho_base_cm" class="w-full px-3 py-1.5 border border-gray-200 rounded-lg text-sm">
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-[#5b191e] mb-1">Alto (cm)</label>
+                  <input type="number" min="10" [(ngModel)]="nuevoMueble.alto_base_cm" class="w-full px-3 py-1.5 border border-gray-200 rounded-lg text-sm">
+                </div>
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs text-gray-500 mb-1">Descripción</label>
+                <textarea [(ngModel)]="nuevoMueble.descripcion" rows="2" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"></textarea>
+              </div>
+              <div class="sm:col-span-2 p-3.5 rounded-xl border border-dashed border-gray-300 bg-[#fcfbfa]">
+                <label class="block text-xs font-semibold text-gray-700 mb-2">Fotografía principal de portada</label>
+                <input type="file" accept="image/*" (change)="onArchivoSeleccionado($event)"
+                       class="block w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[#5b191e] file:text-white file:text-xs file:cursor-pointer">
+                <p *ngIf="subiendoFoto" class="text-xs text-amber-600 mt-1">Subiendo fotografía...</p>
+                <img *ngIf="nuevoMueble.imagen_url" [src]="nuevoMueble.imagen_url" alt="Preview" class="mt-3 h-28 w-full object-cover rounded-lg">
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
+            <h2 class="text-lg font-serif text-[#5b191e]">2. Receta Escalable de Materiales</h2>
+
+            <div class="grid sm:grid-cols-2 gap-3 text-sm bg-[#fcfbfa] p-4 rounded-xl border border-gray-100">
+              <div class="sm:col-span-2">
+                <label class="block text-xs text-gray-500 mb-1">Material / Insumo</label>
+                <select [(ngModel)]="materialReceta.id_material" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white">
+                  <option *ngFor="let m of materiales" [ngValue]="m.id_material">{{ m.nombre }} ({{ m.unidad_medida }})</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">Cantidad base</label>
+                <input type="number" min="0.1" step="0.1" [(ngModel)]="materialReceta.cantidad_necesaria"
+                       class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white">
+              </div>
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">Área responsable</label>
+                <select [(ngModel)]="materialReceta.id_rol_responsable" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white">
+                  <option [ngValue]="6">Carpintero</option>
+                  <option [ngValue]="7">Barnizador</option>
+                  <option [ngValue]="8">Instalador</option>
+                </select>
+              </div>
+              <label class="sm:col-span-2 flex items-center gap-2 text-xs text-gray-700 cursor-pointer">
+                <input type="checkbox" [(ngModel)]="materialReceta.escala_con_tamano" class="accent-[#5b191e]">
+                <span>Escala automáticamente cuando el cliente cambia el tamaño</span>
+              </label>
+              <button type="button" (click)="agregarMaterialAReceta()"
+                      class="sm:col-span-2 py-2 bg-[#5c4938] text-white rounded-lg text-xs font-semibold cursor-pointer">
+                + Agregar a la Receta
+              </button>
+            </div>
+
+            <div class="space-y-2 max-h-48 overflow-y-auto">
+              <div *ngFor="let r of recetaNueva; let i = index"
+                   class="p-2.5 rounded-lg border border-gray-200 flex justify-between items-center text-xs">
+                <div>
+                  <strong>{{ r.material_nombre }}</strong> — {{ r.cantidad_necesaria }} {{ r.unidad_medida }}
+                  <span class="block text-[10px] text-gray-500">{{ r.escala_con_tamano ? 'Escala por tamaño' : 'Cantidad fija' }}</span>
+                </div>
+                <button type="button" (click)="quitarMaterialReceta(i)" class="text-red-600 font-bold cursor-pointer px-2">✕</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SELECCION DE 3 COLORES Y 3 ACCESORIOS (CON FOTOS DE ACCESORIOS) -->
+        <div class="grid lg:grid-cols-2 gap-6">
+          <!-- Colores (Máximo 3) -->
+          <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
+            <div class="flex justify-between items-center">
+              <div>
+                <h2 class="text-lg font-serif text-[#5b191e]">3. Colores Disponibles para este Mueble</h2>
+                <p class="text-xs text-gray-500">Elige exactamente hasta 3 tonos exclusivos para esta pieza.</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-[#5b191e]/10 text-[#5b191e] text-xs font-bold">
+                {{ coloresMuebleSeleccionados.length }} / 3
+              </span>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <button *ngFor="let c of colores" type="button" (click)="toggleColorMueble(c)"
+                      [ngClass]="colorMuebleActivo(c.nombre) ? 'border-[#5b191e] bg-[#5b191e]/5 ring-1 ring-[#5b191e]' : 'border-gray-200 bg-white'"
+                      class="p-2.5 rounded-xl border flex items-center gap-2 text-left text-xs cursor-pointer transition-all">
+                <span class="w-5 h-5 rounded-full border border-gray-300 shrink-0" [style.background-color]="c.hex"></span>
+                <span class="truncate font-medium">{{ c.nombre }}</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Accesorios (Máximo 3) + Foto por accesorio -->
+          <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
+            <div class="flex justify-between items-center gap-2">
+              <div>
+                <h2 class="text-lg font-serif text-[#5b191e]">4. Accesorios Disponibles y sus Fotos</h2>
+                <p class="text-xs text-gray-500">Selecciona hasta 3 accesorios exclusivos y sube su imagen.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-full bg-[#5b191e]/10 text-[#5b191e] text-xs font-bold">
+                  {{ accesoriosMuebleIds.length }} / 3
+                </span>
+                <button type="button" (click)="mostrarFormNuevoAccesorio = !mostrarFormNuevoAccesorio"
+                        class="px-2.5 py-1 rounded-lg bg-[#5c4938] text-white text-[11px] font-semibold cursor-pointer">
+                  + Nuevo
+                </button>
+              </div>
+            </div>
+
+            <!-- Mini formulario para crear un accesorio nuevo con foto -->
+            <div *ngIf="mostrarFormNuevoAccesorio" class="p-3.5 rounded-xl bg-[#fcfbfa] border border-gray-200 space-y-2 text-xs">
+              <div class="grid sm:grid-cols-2 gap-2">
+                <input type="text" [(ngModel)]="nuevoAccesorio.nombre" placeholder="Nombre del accesorio *"
+                       class="px-2.5 py-1.5 border border-gray-200 rounded-lg bg-white">
+                <input type="number" min="0" [(ngModel)]="nuevoAccesorio.precio_extra" placeholder="Precio extra ($)"
+                       class="px-2.5 py-1.5 border border-gray-200 rounded-lg bg-white">
+              </div>
+              <input type="text" [(ngModel)]="nuevoAccesorio.descripcion" placeholder="Descripción breve"
+                     class="w-full px-2.5 py-1.5 border border-gray-200 rounded-lg bg-white">
+              <div class="flex items-center justify-between gap-2">
+                <input type="file" accept="image/*" (change)="subirFotoNuevoAccesorio($event)"
+                       class="text-[11px] file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-[#5b191e] file:text-white">
+                <button type="button" (click)="guardarNuevoAccesorio()" [disabled]="guardandoAccesorio"
+                        class="px-3 py-1.5 rounded-lg bg-[#5b191e] text-white font-semibold cursor-pointer shrink-0">
+                  {{ guardandoAccesorio ? 'Guardando...' : 'Guardar Accesorio' }}
+                </button>
+              </div>
+              <p *ngIf="subiendoFotoAccesorioNuevo" class="text-[11px] text-amber-600">Subiendo foto del accesorio...</p>
+            </div>
+
+            <!-- Lista de accesorios disponibles con subida de foto -->
+            <div class="space-y-2 max-h-56 overflow-y-auto pr-1">
+              <div *ngFor="let acc of accesoriosCatalogo"
+                   [ngClass]="accesorioMuebleActivo(acc.id_accesorio) ? 'border-[#5b191e] bg-[#5b191e]/5' : 'border-gray-200'"
+                   class="p-2.5 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs">
+                <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-[180px]">
+                  <input type="checkbox" [checked]="accesorioMuebleActivo(acc.id_accesorio)"
+                         (change)="toggleAccesorioMueble(acc.id_accesorio)" class="accent-[#5b191e]">
+                  <img *ngIf="acc.imagen_url" [src]="acc.imagen_url" [alt]="acc.nombre"
+                       class="w-9 h-9 rounded-lg object-cover border border-gray-200 shrink-0">
+                  <div *ngIf="!acc.imagen_url"
+                       class="w-9 h-9 rounded-lg bg-gray-100 border border-dashed border-gray-300 flex items-center justify-center text-[10px] text-gray-400 shrink-0">
+                    Sin foto
+                  </div>
+                  <div>
+                    <strong class="block text-gray-800">{{ acc.nombre }}</strong>
+                    <span class="text-[10px] text-[#5b191e] font-semibold">+ {{ acc.precio_extra | currency:'MXN':'symbol-narrow':'1.0-0' }}</span>
+                  </div>
+                </label>
+
+                <label class="px-2.5 py-1 rounded-lg border border-gray-300 bg-white text-[11px] font-semibold text-[#5b191e] hover:bg-gray-50 cursor-pointer shrink-0">
+                  <span>{{ subiendoFotoAccesorioId === acc.id_accesorio ? 'Subiendo...' : (acc.imagen_url ? 'Cambiar foto' : 'Subir foto') }}</span>
+                  <input type="file" accept="image/*" (change)="subirFotoAccesorioExistente($event, acc)" class="hidden">
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MATRIZ AUTOMATICA DE IMAGENES POR COMBINACION (COLOR x CON/SIN ACCESORIOS) -->
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
+          <div class="flex flex-wrap justify-between items-center gap-3">
+            <div>
+              <h2 class="text-lg font-serif text-[#5b191e]">5. Matriz de Imágenes por Combinación (Color × Accesorios)</h2>
+              <p class="text-xs text-gray-500">
+                Se generaron <strong>{{ combinacionesImagenes.length }}</strong> combinaciones posibles ({{ coloresMuebleSeleccionados.length }} color(es) × {{ combinacionesImagenes.length / (coloresMuebleSeleccionados.length || 1) }} estados con/sin accesorios).
+                Subidas: <strong class="text-[#5b191e]">{{ totalImagenesSubidasMatriz }} / {{ combinacionesImagenes.length }}</strong>.
+              </p>
+            </div>
+
+            <!-- Pestañas por color para navegar limpio -->
+            <div class="flex flex-wrap gap-1.5">
+              <button *ngFor="let col of coloresMuebleSeleccionados" type="button"
+                      (click)="colorFiltroMatriz = col.nombre"
+                      [ngClass]="colorFiltroMatriz === col.nombre ? 'bg-[#5b191e] text-white' : 'bg-gray-100 text-gray-700'"
+                      class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+                <span class="w-3 h-3 rounded-full border border-white/60 inline-block" [style.background-color]="col.hex"></span>
+                <span>{{ col.nombre }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div *ngFor="let comb of combinacionesFiltradas"
+                 class="p-3 rounded-xl border border-gray-200 bg-[#fcfbfa] flex flex-col justify-between space-y-2.5 text-xs">
+              <div>
+                <div class="flex items-center gap-1.5 mb-1">
+                  <span class="w-3 h-3 rounded-full border border-gray-300 shrink-0" [style.background-color]="comb.color_hex"></span>
+                  <strong class="text-[#5b191e] truncate">{{ comb.color_nombre }}</strong>
+                </div>
+                <p class="text-[11px] text-gray-600 min-h-[30px]">{{ comb.etiqueta_combinacion }}</p>
+              </div>
+
+              <div class="h-28 rounded-lg overflow-hidden bg-white border border-gray-200 flex items-center justify-center">
+                <img *ngIf="comb.imagen_url" [src]="comb.imagen_url" [alt]="comb.etiqueta_combinacion"
+                     class="w-full h-full object-cover">
+                <span *ngIf="!comb.imagen_url" class="text-[10px] text-gray-400 text-center px-2">
+                  Sin foto asignada
+                </span>
+              </div>
+
+              <label class="w-full py-1.5 text-center rounded-lg bg-[#5b191e] text-white text-[11px] font-semibold hover:opacity-90 cursor-pointer block">
+                <span>{{ comb.subiendo ? 'Subiendo...' : (comb.imagen_url ? 'Cambiar imagen' : 'Subir imagen') }}</span>
+                <input type="file" accept="image/*" (change)="subirFotoCombinacion($event, comb)" class="hidden">
+              </label>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-gray-100 flex justify-end">
+            <button *ngIf="modoMueble === 'nuevo'" type="button" (click)="guardarNuevoMueble()" [disabled]="guardandoMueble"
+                    class="px-6 py-3 bg-[#5b191e] text-white rounded-xl text-sm font-semibold hover:opacity-95 cursor-pointer">
+              {{ guardandoMueble ? 'Publicando mueble y combinaciones...' : 'Dar de Alta Mueble con Colores, Accesorios e Imágenes' }}
+            </button>
+
+            <button *ngIf="modoMueble === 'existente'" type="button" (click)="guardarPersonalizacionExistente()" [disabled]="guardandoPersonalizacion"
+                    class="px-6 py-3 bg-[#5b191e] text-white rounded-xl text-sm font-semibold hover:opacity-95 cursor-pointer">
+              {{ guardandoPersonalizacion ? 'Guardando configuración...' : 'Guardar Colores, Accesorios e Imágenes de este Mueble' }}
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 3: ALTA DE PROVEEDORES                                        -->
+      <!-- ================================================================= -->
+      <section *ngIf="tabActiva === 'proveedores'" class="grid lg:grid-cols-3 gap-6">
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-3 h-fit text-sm">
+          <h2 class="text-lg font-serif text-[#5b191e]">Nuevo Proveedor</h2>
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">Empresa *</label>
+            <input type="text" [(ngModel)]="nuevoProveedor.nombre_empresa" placeholder="Nombre del proveedor"
+                   class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm">
+          </div>
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">Contacto</label>
+            <input type="text" [(ngModel)]="nuevoProveedor.contacto" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm">
+          </div>
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">Teléfono</label>
+            <input type="text" [(ngModel)]="nuevoProveedor.telefono" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm">
+          </div>
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">Correo</label>
+            <input type="email" [(ngModel)]="nuevoProveedor.email" placeholder="ventas&#64;proveedor.mx"
+                   class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm">
+          </div>
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">Categoría</label>
+            <input type="text" [(ngModel)]="nuevoProveedor.categoria_insumo" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm">
+          </div>
+          <button type="button" (click)="guardarProveedor()" [disabled]="guardandoProveedor"
+                  class="w-full py-2.5 bg-[#5b191e] text-white rounded-xl text-xs font-semibold hover:opacity-95 cursor-pointer">
+            {{ guardandoProveedor ? 'Guardando...' : '+ Registrar Proveedor' }}
+          </button>
+        </div>
+
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+          <h3 class="text-lg font-serif text-gray-800 mb-4">Proveedores Registrados ({{ proveedores.length }})</h3>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div *ngFor="let p of proveedores" class="p-4 rounded-xl border border-gray-100 bg-[#fcfbfa] text-xs">
+              <strong class="text-sm text-[#5b191e] block">{{ p.nombre_empresa }}</strong>
+              <span class="text-gray-500 block">{{ p.categoria_insumo }}</span>
+              <p class="mt-2 text-gray-600">{{ p.contacto || 'Sin contacto' }} • {{ p.telefono || 'Sin tel.' }}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 4: ALTA DE INSUMOS / PRODUCTOS (CON CAJAS Y STOCK MINIMO)     -->
+      <!-- ================================================================= -->
+      <section *ngIf="tabActiva === 'insumos'" class="grid lg:grid-cols-3 gap-6">
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-3 h-fit text-sm">
+          <h2 class="text-lg font-serif text-[#5b191e]">Nuevo Insumo / Producto</h2>
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">Nombre *</label>
+            <input type="text" [(ngModel)]="nuevoMaterial.nombre" placeholder="Ej. Bisagra Bidimensional Cierre Suave"
+                   class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm">
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs text-gray-500 mb-1">Unidad</label>
+              <select [(ngModel)]="nuevoMaterial.unidad_medida" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white">
+                <option value="Piezas">Piezas</option>
+                <option value="Metros">Metros</option>
+                <option value="Litros">Litros</option>
+                <option value="Hojas">Hojas</option>
+                <option value="Juegos">Juegos</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-gray-500 mb-1">Costo unitario ($)</label>
+              <input type="number" min="0.01" step="0.05" [(ngModel)]="nuevoMaterial.costo_unitario"
+                     class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm">
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl border border-amber-200 bg-amber-50/60 space-y-2">
+            <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+              <input type="checkbox" [(ngModel)]="nuevoMaterial.viene_en_caja" (change)="alCambiarVieneEnCaja()" class="accent-[#5b191e]">
+              <span>Viene en caja</span>
+            </label>
+            <div *ngIf="nuevoMaterial.viene_en_caja">
+              <label class="block text-[11px] text-gray-600 mb-1">Piezas por caja *</label>
+              <input type="number" min="2" [(ngModel)]="nuevoMaterial.unidades_por_caja"
+                     class="w-full px-3 py-1.5 border border-gray-200 rounded-lg text-sm bg-white">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs text-gray-500 mb-1">Stock inicial</label>
+              <input type="number" min="0" [(ngModel)]="nuevoMaterial.stock_actual" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm">
+            </div>
+            <div>
+              <label class="block text-xs text-gray-500 mb-1">Stock mínimo alerta</label>
+              <input type="number" min="1" [(ngModel)]="nuevoMaterial.stock_minimo" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">Proveedor</label>
+            <select [(ngModel)]="nuevoMaterial.id_proveedor" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white">
+              <option *ngFor="let p of proveedores" [ngValue]="p.id_proveedor">{{ p.nombre_empresa }}</option>
+            </select>
+          </div>
+
+          <button type="button" (click)="guardarMaterial()" [disabled]="guardandoMaterial"
+                  class="w-full py-2.5 bg-[#5b191e] text-white rounded-xl text-xs font-semibold hover:opacity-95 cursor-pointer">
+            {{ guardandoMaterial ? 'Guardando...' : '+ Registrar Insumo' }}
+          </button>
+        </div>
+
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+          <h3 class="text-lg font-serif text-gray-800 mb-4">Insumos y Stock Mínimo ({{ materiales.length }})</h3>
+          <div class="overflow-x-auto border border-gray-200 rounded-xl">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-[#f8f5f4] text-gray-600 uppercase text-[10px]">
+                <tr>
+                  <th class="px-3.5 py-2.5">Insumo</th>
+                  <th class="px-3.5 py-2.5">Caja / Unidad</th>
+                  <th class="px-3.5 py-2.5">Stock Actual</th>
+                  <th class="px-3.5 py-2.5">Stock Mínimo</th>
+                  <th class="px-3.5 py-2.5">Costo</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-100">
+                <tr *ngFor="let m of materiales">
+                  <td class="px-3.5 py-2.5 font-semibold text-gray-800">{{ m.nombre }}</td>
+                  <td class="px-3.5 py-2.5">
+                    <span *ngIf="m.viene_en_caja" class="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px]">
+                      {{ m.unidades_por_caja }} {{ m.unidad_medida }}/caja
+                    </span>
+                    <span *ngIf="!m.viene_en_caja" class="text-gray-500">{{ m.unidad_medida }}</span>
+                  </td>
+                  <td class="px-3.5 py-2.5 font-semibold" [ngClass]="m.stock_actual <= m.stock_minimo ? 'text-red-600' : 'text-emerald-700'">
+                    {{ m.stock_actual }} {{ m.unidad_medida }}
+                  </td>
+                  <td class="px-3.5 py-2.5 text-gray-500">{{ m.stock_minimo }} {{ m.unidad_medida }}</td>
+                  <td class="px-3.5 py-2.5">{{ m.costo_unitario | currency:'MXN':'symbol-narrow':'1.2-2' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
 </div>

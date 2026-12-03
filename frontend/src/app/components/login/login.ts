@@ -1,81 +1,103 @@
-import { Component } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
-import { AuthService } from '../../services/auth';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterModule } from '@angular/router';
+import { rutaInicioPorRol } from '../../guards/role.guard';
+import { AtelierApiService } from '../../services/atelier-api.service';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormsModule, CommonModule],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './login.html'
 })
 export class LoginComponent {
   modo: 'login' | 'registro' = 'login';
-  correo = '';
-  contrasena = '';
-  mensajeError = '';
-  cargando = false;
+  email: string = '';
+  password: string = '';
 
-  registro = {
-    nombre: '',
-    email: '',
-    password: '',
-    telefono: '',
-    direccion: ''
-  };
+  regNombre: string = '';
+  regEmail: string = '';
+  regPassword: string = '';
+  regTelefono: string = '';
+  regDireccion: string = '';
+
+  error: string = '';
+  cargando: boolean = false;
 
   constructor(
-    private authService: AuthService,
-    private router: Router
+    private api: AtelierApiService,
+    private router: Router,
+    private cdr: ChangeDetectorRef
   ) {}
 
-  iniciarSesion() {
-    this.mensajeError = '';
+  cambiarModo(m: 'login' | 'registro'): void {
+    this.modo = m;
+    this.error = '';
+  }
 
-    if (!this.correo || !this.contrasena) {
-      this.mensajeError = 'Por favor, ingresa tu correo y contraseña.';
+  iniciarSesion(): void {
+    this.error = '';
+    if (!this.email.trim() || !this.password.trim()) {
+      this.error = 'Ingresa tu correo y contraseña.';
       return;
     }
 
     this.cargando = true;
-    this.authService.login(this.correo, this.contrasena).subscribe({
-      next: (respuesta: any) => {
+    this.api.login(this.email.trim(), this.password.trim()).subscribe({
+      next: (res: any) => {
         this.cargando = false;
-        if (respuesta.success && respuesta.usuario) {
-          this.authService.guardarSesion(respuesta.usuario);
-          const destino = this.authService.obtenerRutaInicio(respuesta.usuario.id_rol);
-          this.router.navigate([destino]);
+        if (res.success && res.usuario) {
+          localStorage.setItem('usuario_atelier', JSON.stringify(res.usuario));
+          this.router.navigate([rutaInicioPorRol(res.usuario.id_rol)]);
+        } else {
+          this.error = res.mensaje || 'Credenciales incorrectas.';
         }
+        this.cdr.detectChanges();
       },
-      error: () => {
+      error: (err) => {
         this.cargando = false;
-        this.mensajeError = 'Credenciales inválidas o usuario inactivo.';
+        this.error = err.error?.mensaje || 'No se pudo conectar con el servidor.';
+        this.cdr.detectChanges();
       }
     });
   }
 
-  registrarCliente() {
-    this.mensajeError = '';
-
-    if (!this.registro.nombre || !this.registro.email || !this.registro.password) {
-      this.mensajeError = 'Completa tu nombre, correo y contraseña.';
+  registrarCliente(): void {
+    this.error = '';
+    if (!this.regNombre.trim() || !this.regEmail.trim() || !this.regPassword.trim()) {
+      this.error = 'Nombre, correo y contraseña son obligatorios.';
       return;
     }
 
     this.cargando = true;
-    this.authService.registrarCliente(this.registro).subscribe({
-      next: (respuesta: any) => {
+    this.api.registroCliente({
+      nombre: this.regNombre.trim(),
+      email: this.regEmail.trim(),
+      password: this.regPassword.trim(),
+      telefono: this.regTelefono.trim(),
+      direccion: this.regDireccion.trim()
+    }).subscribe({
+      next: (res: any) => {
         this.cargando = false;
-        if (respuesta.success && respuesta.usuario) {
-          this.authService.guardarSesion(respuesta.usuario);
+        if (res.success && res.usuario) {
+          localStorage.setItem('usuario_atelier', JSON.stringify(res.usuario));
           this.router.navigate(['/ecommerce']);
         }
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.cargando = false;
-        this.mensajeError = err.error?.message || 'No se pudo crear la cuenta.';
+        this.error = err.error?.mensaje || 'No se pudo crear la cuenta.';
+        this.cdr.detectChanges();
       }
     });
+  }
+
+  accesoRapido(correo: string, pass: string): void {
+    this.modo = 'login';
+    this.email = correo;
+    this.password = pass;
+    this.iniciarSesion();
   }
 }

@@ -1,308 +1,283 @@
 <div class="flex h-screen bg-[#fcfbfa] font-sans text-gray-800 overflow-hidden">
 
-  <app-sidebar [abierta]="sidebarAbierta"></app-sidebar>
+  <!-- Barra lateral compartida con logotipo grande -->
+  <app-sidebar [abierta]="menuAbierto"></app-sidebar>
 
-  <!-- CONTENIDO PRINCIPAL -->
-  <main class="flex-1 p-8 overflow-y-auto transition-all duration-300">
+  <!-- Contenido principal -->
+  <div class="flex-1 flex flex-col overflow-hidden">
 
-    <!-- Encabezado superior -->
-    <header class="flex justify-between items-center mb-10">
-      <div class="flex items-center gap-4">
-        <button (click)="toggleSidebar()" class="text-gray-500 hover:text-[#6b1d24] transition-colors p-2 text-2xl focus:outline-none">☰</button>
-        <div class="bg-white px-4 py-2 rounded-full border border-gray-200 text-sm shadow-sm text-gray-600 flex items-center gap-2">
-          🏢 Taller Central - León, Gto. <span class="text-emerald-500 text-[10px]">●</span> Conexión Activa
+    <!-- Encabezado -->
+    <header class="bg-white border-b border-gray-200 px-6 py-4 flex flex-wrap justify-between items-center gap-4 shrink-0">
+      <div class="flex items-center gap-3">
+        <button type="button" (click)="menuAbierto = !menuAbierto"
+                class="w-9 h-9 rounded-lg border border-gray-200 hover:bg-gray-100 flex items-center justify-center cursor-pointer text-[#5b191e]">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+        <div>
+          <span class="text-[10px] uppercase tracking-widest text-[#b89b82] font-semibold">Entregas e Instalaciones</span>
+          <h1 class="text-xl font-serif text-[#5b191e] leading-tight">Departamento de Logística y Producto Terminado</h1>
         </div>
       </div>
-      <div class="flex items-center gap-4">
-        <div class="text-right leading-tight">
-          <strong class="block text-sm text-gray-800">{{ usuarioLogueado?.nombre || 'Admin General' }}</strong>
-          <span class="text-[11px] text-gray-500">{{ usuarioLogueado?.nombre_rol || 'Administrador' }}</span>
+
+      <div class="flex items-center gap-3">
+        <button type="button" (click)="cargarPanel()"
+                class="px-3.5 py-2 rounded-lg border border-gray-200 text-xs font-semibold text-[#5b191e] hover:bg-gray-50 cursor-pointer flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-[#5b191e] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          <span>Actualizar</span>
+        </button>
+        <div class="text-right leading-tight hidden sm:block" *ngIf="usuario">
+          <strong class="block text-xs text-gray-800">{{ usuario.nombre }}</strong>
+          <span class="text-[10px] text-gray-500">{{ usuario.nombre_rol }}</span>
         </div>
-        <div class="w-10 h-10 bg-[#6b1d24] text-white rounded-full flex justify-center items-center font-bold text-sm shadow-md">
-          {{ inicialesUsuario }}
-        </div>
-        <a href="javascript:void(0)" (click)="cerrarSesion()" class="text-[#6b1d24] text-xs font-semibold hover:underline">Salir</a>
       </div>
     </header>
 
-    <!-- Título y Botones -->
-    <div class="flex flex-wrap justify-between items-end gap-4 mb-6">
-      <div>
-        <span class="uppercase tracking-widest text-[10px] text-gray-500">OPERACIONES • ENTREGAS A DOMICILIO</span>
-        <h1 class="text-3xl text-[#6b1d24] font-serif mt-1">Logística, Rutas e Instalaciones</h1>
-        <p class="text-sm text-gray-500 mt-1">
-          Coordina choferes, agenda cuadrillas de instalación en domicilio y registra evidencia de entrega final.
-        </p>
-      </div>
-      <div class="flex gap-3">
-        <button (click)="exportarCSV()" class="px-4 py-2 bg-white border border-gray-200 text-gray-700 text-sm rounded-lg hover:bg-gray-50 flex items-center gap-2 shadow-sm cursor-pointer">
-          <span>↓</span> Exportar CSV
-        </button>
-        <button (click)="abrirModalNuevo()" class="px-4 py-2 bg-[#6b1d24] text-white text-sm rounded-lg hover:bg-[#5b191e] flex items-center gap-2 shadow-sm cursor-pointer">
-          <span>＋</span> Programar Envío
-        </button>
-      </div>
-    </div>
-
-    <!-- Alerta -->
-    <div *ngIf="mensajeAlerta"
-         [ngClass]="tipoAlerta === 'exito' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-red-50 border-red-200 text-red-800'"
-         class="mb-6 px-4 py-3 rounded-xl border text-sm flex justify-between items-center">
-      <span>{{ mensajeAlerta }}</span>
-      <button (click)="mensajeAlerta = ''" class="text-xs font-semibold underline cursor-pointer">Cerrar</button>
-    </div>
-
-    <!-- KPIs -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-      <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex flex-col justify-between">
-        <span class="text-[10px] text-gray-400 tracking-widest">ENVÍOS PROGRAMADOS</span>
-        <div class="mt-4">
-          <strong class="text-2xl text-amber-600">{{ resumen.programados }}</strong>
-          <p class="text-xs text-gray-500 mt-1">Listos para salida de patio</p>
-        </div>
-      </div>
-      <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex flex-col justify-between">
-        <span class="text-[10px] text-gray-400 tracking-widest">EN RUTA / INSTALANDO</span>
-        <div class="mt-4">
-          <strong class="text-2xl text-blue-700">{{ resumen.en_curso }}</strong>
-          <p class="text-xs text-gray-500 mt-1">Cuadrillas activas en campo</p>
-        </div>
-      </div>
-      <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex flex-col justify-between">
-        <span class="text-[10px] text-[#6b1d24] tracking-widest">SIN PROGRAMAR</span>
-        <div class="mt-4">
-          <strong class="text-2xl text-[#6b1d24]">{{ resumen.pendientes_programar }}</strong>
-          <p class="text-xs text-gray-500 mt-1">Pedidos aprobados sin flete</p>
-        </div>
-      </div>
-      <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex flex-col justify-between">
-        <span class="text-[10px] text-gray-400 tracking-widest">ENTREGAS COMPLETADAS</span>
-        <div class="mt-4">
-          <strong class="text-2xl text-emerald-700">{{ resumen.finalizados }}</strong>
-          <p class="text-xs text-gray-500 mt-1">Instalaciones cerradas con éxito</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- Filtros -->
-    <div class="flex flex-wrap gap-2 mb-6">
-      <button (click)="seleccionarEstado('TODOS')"
-              [ngClass]="filtroEstado === 'TODOS' ? 'bg-[#6b1d24] text-white' : 'bg-[#f8f5f4] text-gray-600 hover:bg-gray-200'"
-              class="px-4 py-1.5 text-xs rounded-full shadow-sm transition-colors cursor-pointer">
-        Todos ({{ contarPorEstado('TODOS') }})
+    <!-- Pestañas -->
+    <div class="bg-white border-b border-gray-200 px-6 flex flex-wrap gap-2 shrink-0">
+      <button type="button" (click)="cambiarTab('envios')"
+              [ngClass]="tabActiva === 'envios' ? 'border-b-2 border-[#5b191e] text-[#5b191e] font-semibold' : 'text-gray-500 hover:text-gray-800'"
+              class="px-4 py-3 text-xs cursor-pointer transition-colors flex items-center gap-1.5">
+        <svg class="w-4 h-4 text-[#5b191e] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"/>
+        </svg>
+        <span>Rutas de Entrega e Instalación ({{ envios.length }})</span>
       </button>
-      <button *ngFor="let est of estadosDisponibles" (click)="seleccionarEstado(est)"
-              [ngClass]="filtroEstado === est ? 'bg-[#6b1d24] text-white' : 'bg-[#f8f5f4] text-gray-600 hover:bg-gray-200'"
-              class="px-4 py-1.5 text-xs rounded-full transition-colors cursor-pointer">
-        {{ est }} ({{ contarPorEstado(est) }})
+      <button type="button" (click)="cambiarTab('terminados')"
+              [ngClass]="tabActiva === 'terminados' ? 'border-b-2 border-[#5b191e] text-[#5b191e] font-semibold' : 'text-gray-500 hover:text-gray-800'"
+              class="px-4 py-3 text-xs cursor-pointer transition-colors flex items-center gap-1.5">
+        <svg class="w-4 h-4 text-[#5b191e] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+        </svg>
+        <span>Inventario de Producto Terminado ({{ productosTerminados.length }})</span>
       </button>
     </div>
 
-    <!-- Buscador -->
-    <div class="mb-4">
-      <div class="relative w-full md:w-1/2">
-        <span class="absolute left-3 top-2.5 text-gray-400">🔍</span>
-        <input type="text" [(ngModel)]="textoBusqueda" (input)="aplicarFiltros()"
-               placeholder="Buscar por envío, pedido, cliente, dirección o chofer..."
-               class="w-full pl-10 pr-4 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-[#6b1d24] shadow-sm">
-      </div>
-    </div>
+    <!-- Área con scroll -->
+    <main class="flex-1 overflow-y-auto p-6 space-y-6">
 
-    <!-- Tabla de Envíos -->
-    <div class="bg-white rounded-xl border border-gray-100 shadow-sm overflow-x-auto mb-6">
-      <table class="w-full text-left border-collapse">
-        <thead>
-          <tr class="bg-[#fcfbfa] border-b border-gray-100 text-[10px] text-gray-500 uppercase tracking-widest">
-            <th class="p-4">Envío / Pedido</th>
-            <th class="p-4">Cliente & Dirección</th>
-            <th class="p-4">Chofer / Instalador</th>
-            <th class="p-4">Fecha Programada</th>
-            <th class="p-4">Estado</th>
-            <th class="p-4">Evidencia</th>
-            <th class="p-4 text-right">Acciones</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-gray-50 text-sm">
-          <tr *ngFor="let env of enviosFiltrados" class="hover:bg-gray-50 transition-colors">
-            <td class="p-4">
-              <strong class="block text-gray-800">Envío #{{ env.id_envio }}</strong>
-              <span class="text-[11px] text-gray-500">Pedido #{{ env.id_pedido }} • {{ env.pedido_total | currency:'MXN' }}</span>
-            </td>
-            <td class="p-4">
-              <strong class="block text-gray-800">{{ env.cliente_nombre }}</strong>
-              <span class="text-[11px] text-gray-500 block">{{ env.direccion_entrega }}</span>
-              <span class="text-[10px] text-gray-400">Tel: {{ env.cliente_telefono }}</span>
-            </td>
-            <td class="p-4 text-xs text-gray-600">
-              <div><strong>Chofer:</strong> {{ env.chofer_nombre }}</div>
-              <div><strong>Instalador:</strong> {{ env.instalador_nombre }}</div>
-            </td>
-            <td class="p-4 text-xs text-gray-600">
-              {{ env.fecha_programada || 'Sin fecha' }}
-            </td>
-            <td class="p-4">
-              <span [ngClass]="claseBadgeEstado(env.estado_entrega)" class="px-2.5 py-1 rounded-full text-[11px] font-medium">
-                {{ env.estado_entrega }}
-              </span>
-            </td>
-            <td class="p-4 text-xs">
-              <a *ngIf="env.evidencia_foto_url" [href]="env.evidencia_foto_url" target="_blank"
-                 class="text-[#6b1d24] underline font-medium">Ver foto</a>
-              <span *ngIf="!env.evidencia_foto_url" class="text-gray-400 italic">Pendiente</span>
-            </td>
-            <td class="p-4 text-right">
-              <div class="flex justify-end gap-2">
-                <button (click)="abrirModalEditar(env)"
-                        class="px-2.5 py-1 text-xs bg-[#6b1d24] text-white rounded-md hover:bg-[#5b191e] cursor-pointer">
-                  Actualizar
-                </button>
-                <button (click)="eliminarEnvio(env)"
-                        class="px-2.5 py-1 text-xs bg-red-50 text-red-700 border border-red-200 rounded-md hover:bg-red-100 cursor-pointer">
-                  Eliminar
-                </button>
+      <!-- Avisos -->
+      <div *ngIf="mensajeExito" class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex justify-between items-center">
+        <span>✅ {{ mensajeExito }}</span>
+        <button type="button" (click)="mensajeExito = ''" class="text-xs font-bold cursor-pointer">✕</button>
+      </div>
+      <div *ngIf="mensajeError" class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex justify-between items-center">
+        <span>⚠️ {{ mensajeError }}</span>
+        <button type="button" (click)="mensajeError = ''" class="text-xs font-bold cursor-pointer">✕</button>
+      </div>
+
+      <!-- KPIs rápidos de Logística -->
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+          <span class="text-[11px] uppercase tracking-wider text-gray-400">Producto Terminado en Bodega</span>
+          <strong class="block text-2xl font-serif text-indigo-700 mt-1">{{ resumen.terminados_disponibles }} pza(s)</strong>
+        </div>
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+          <span class="text-[11px] uppercase tracking-wider text-gray-400">Envíos Programados</span>
+          <strong class="block text-2xl font-serif text-amber-600 mt-1">{{ resumen.programados }}</strong>
+        </div>
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+          <span class="text-[11px] uppercase tracking-wider text-gray-400">En Ruta / Instalando</span>
+          <strong class="block text-2xl font-serif text-blue-700 mt-1">{{ resumen.en_ruta }}</strong>
+        </div>
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+          <span class="text-[11px] uppercase tracking-wider text-gray-400">Pedidos Entregados</span>
+          <strong class="block text-2xl font-serif text-emerald-700 mt-1">{{ resumen.entregados }}</strong>
+        </div>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- TAB 1: RUTAS DE ENTREGA E INSTALACION                             -->
+      <!-- ================================================================= -->
+      <section *ngIf="tabActiva === 'envios'" class="space-y-4">
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <h2 class="text-lg font-serif text-[#5b191e]">Pedidos Listos para Entrega a Domicilio</h2>
+            <p class="text-xs text-gray-500">
+              Al marcar un pedido como <strong>Entregado</strong>, el mueble se descuenta automáticamente de la tabla <strong>Producto Terminado</strong> y el cliente ya puede dejar su reseña.
+            </p>
+          </div>
+          <select [(ngModel)]="filtroEnvio" class="px-3 py-1.5 border border-gray-200 rounded-lg text-xs bg-white">
+            <option value="Todos">Todos los estatus</option>
+            <option value="Programado">Programado</option>
+            <option value="En Ruta">En Ruta</option>
+            <option value="Instalando">Instalando</option>
+            <option value="Finalizado">Entregado</option>
+          </select>
+        </div>
+
+        <div *ngIf="cargando" class="py-10 text-center text-sm text-gray-400">Cargando rutas de logística...</div>
+
+        <div *ngIf="!cargando && enviosFiltrados.length === 0"
+             class="bg-white rounded-2xl border border-gray-100 p-10 text-center text-sm text-gray-400">
+          No hay envíos en esta vista.
+        </div>
+
+        <div class="space-y-4">
+          <div *ngFor="let e of enviosFiltrados" class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 bg-[#fcfbfa] border-b border-gray-200 flex flex-wrap justify-between items-center gap-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <strong class="text-lg font-serif text-gray-800">Envío #{{ e.id_envio }} • Pedido #{{ e.id_pedido }}</strong>
+                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold" [ngClass]="claseEstadoEntrega(e.estado_entrega)">
+                    {{ e.estado_entrega === 'Finalizado' ? 'Entregado' : e.estado_entrega }}
+                  </span>
+                  <span *ngIf="e.requiere_instalacion"
+                        class="px-2.5 py-0.5 rounded-full bg-[#5b191e] text-white text-[10px] font-semibold">
+                    🛠️ REQUIERE INSTALACIÓN
+                  </span>
+                  <span *ngIf="!e.requiere_instalacion"
+                        class="px-2.5 py-0.5 rounded-full bg-gray-200 text-gray-700 text-[10px] font-semibold">
+                    Solo Entrega (Sin instalación)
+                  </span>
+                </div>
+                <p class="text-xs text-gray-700 mt-1">
+                  👤 <strong>{{ e.cliente_nombre }}</strong> ({{ e.cliente_telefono }}) • 📍 <strong>{{ e.direccion_entrega }}</strong>
+                </p>
               </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
 
-      <div *ngIf="enviosFiltrados.length === 0" class="p-8 text-center text-sm text-gray-400">
-        No hay envíos registrados con este filtro. Haz clic en "+ Programar Envío" para agendar la primera ruta.
-      </div>
-    </div>
-  </main>
+              <div class="text-right text-xs text-gray-500">
+                <strong class="text-base text-[#5b191e] block">{{ e.total | currency:'MXN':'symbol-narrow':'1.2-2' }}</strong>
+                <span *ngIf="e.fecha_entrega" class="text-emerald-700 font-semibold">Entregado: {{ e.fecha_entrega }}</span>
+              </div>
+            </div>
 
-  <!-- MODAL 1: PROGRAMAR NUEVO ENVÍO -->
-  <div *ngIf="modalNuevoAbierto" class="fixed inset-0 bg-black/40 flex justify-center items-center z-50 p-4">
-    <div class="bg-white rounded-xl p-6 w-full max-w-lg shadow-xl border border-gray-100">
-      <div class="flex justify-between items-center mb-4">
-        <h3 class="text-xl font-serif text-[#6b1d24]">Programar Nuevo Envío</h3>
-        <button (click)="modalNuevoAbierto = false" class="text-gray-400 hover:text-gray-700 text-lg cursor-pointer">✕</button>
-      </div>
+            <div class="p-6 space-y-4">
+              <!-- Muebles terminados de este pedido -->
+              <div class="grid sm:grid-cols-2 gap-3" *ngIf="e.muebles?.length">
+                <div *ngFor="let m of e.muebles" class="p-3 rounded-xl bg-[#fcfbfa] border border-gray-100 flex items-center gap-3 text-xs">
+                  <img [src]="m.imagen_url || '/mesa-centro.jpg'" [alt]="m.producto_nombre" class="w-12 h-12 rounded-lg object-cover shrink-0">
+                  <div>
+                    <strong class="text-gray-800 block">{{ m.producto_nombre }}</strong>
+                    <span class="text-[11px] text-gray-500 block">{{ m.personalizacion_resumen }}</span>
+                    <span class="text-[10px] text-indigo-700 font-semibold">
+                      En Producto Terminado: {{ m.cantidad_disponible }} pza(s) ({{ m.estado }})
+                    </span>
+                  </div>
+                </div>
+              </div>
 
-      <div class="space-y-4 text-sm">
-        <div>
-          <label class="block text-xs text-gray-500 mb-1">Pedido a entregar *</label>
-          <select [(ngModel)]="nuevoEnvio.id_pedido" (change)="alCambiarPedido()"
-                  class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white focus:outline-none focus:border-[#6b1d24]">
-            <option *ngFor="let p of pedidos" [ngValue]="p.id_pedido">
-              Pedido #{{ p.id_pedido }} — {{ p.cliente_nombre }} ({{ p.estado_pedido }})
-            </option>
-          </select>
-        </div>
+              <!-- Asignación de Chofer / Instalador / Fecha y Botones de Estatus -->
+              <div *ngIf="e.estado_entrega !== 'Finalizado'" class="pt-3 border-t border-gray-100 space-y-4">
+                <div class="grid sm:grid-cols-3 gap-3 text-xs">
+                  <div>
+                    <label class="block text-[11px] text-gray-500 mb-1">Chofer asignado</label>
+                    <select [(ngModel)]="e.id_chofer" class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white text-xs">
+                      <option [ngValue]="null">Seleccionar chofer...</option>
+                      <option *ngFor="let ch of choferes" [ngValue]="ch.id_usuario">{{ ch.nombre }}</option>
+                    </select>
+                  </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs text-gray-500 mb-1">Chofer de Logística</label>
-            <select [(ngModel)]="nuevoEnvio.id_chofer"
-                    class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white focus:outline-none focus:border-[#6b1d24]">
-              <option [ngValue]="null">Sin asignar</option>
-              <option *ngFor="let ch of choferes" [ngValue]="ch.id_usuario">{{ ch.nombre }}</option>
-            </select>
+                  <div>
+                    <label class="block text-[11px] text-gray-500 mb-1">
+                      Instalador {{ e.requiere_instalacion ? '(Recomendado)' : '(Opcional)' }}
+                    </label>
+                    <select [(ngModel)]="e.id_instalador" class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white text-xs">
+                      <option [ngValue]="null">Sin instalador</option>
+                      <option *ngFor="let inst of instaladores" [ngValue]="inst.id_usuario">{{ inst.nombre }}</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label class="block text-[11px] text-gray-500 mb-1">Fecha y hora programada</label>
+                    <input type="datetime-local" [(ngModel)]="e.fecha_input"
+                           class="w-full px-3 py-1.5 border border-gray-200 rounded-lg text-xs bg-white">
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                  <div class="flex flex-wrap gap-2">
+                    <button type="button" (click)="actualizarEnvio(e, 'Programado')" [disabled]="procesandoEnvioId === e.id_envio"
+                            class="px-3.5 py-2 rounded-lg border border-gray-200 text-xs font-semibold hover:bg-gray-100 cursor-pointer">
+                      💾 Guardar Asignación
+                    </button>
+                    <button type="button" (click)="actualizarEnvio(e, 'En Ruta')" [disabled]="procesandoEnvioId === e.id_envio"
+                            class="px-3.5 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer">
+                      🚚 Marcar En Ruta
+                    </button>
+                    <button *ngIf="e.requiere_instalacion" type="button" (click)="actualizarEnvio(e, 'Instalando')"
+                            [disabled]="procesandoEnvioId === e.id_envio"
+                            class="px-3.5 py-2 rounded-lg bg-purple-600 text-white text-xs font-semibold hover:bg-purple-700 cursor-pointer">
+                      🛠️ Marcar Instalando
+                    </button>
+                  </div>
+
+                  <button type="button" (click)="actualizarEnvio(e, 'Finalizado')" [disabled]="procesandoEnvioId === e.id_envio"
+                          class="px-5 py-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 cursor-pointer">
+                    {{ procesandoEnvioId === e.id_envio ? 'Actualizando...' : '✅ Marcar Entregado (Descontar Terminado)' }}
+                  </button>
+                </div>
+              </div>
+
+              <div *ngIf="e.estado_entrega === 'Finalizado'" class="text-xs text-emerald-700 font-semibold pt-2 border-t border-gray-100">
+                ✅ Entregado e instalado. Descontado automáticamente de la tabla Producto Terminado.
+              </div>
+            </div>
           </div>
-          <div>
-            <label class="block text-xs text-gray-500 mb-1">Instalador en Sitio</label>
-            <select [(ngModel)]="nuevoEnvio.id_instalador"
-                    class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white focus:outline-none focus:border-[#6b1d24]">
-              <option [ngValue]="null">No requiere instalación</option>
-              <option *ngFor="let inst of instaladores" [ngValue]="inst.id_usuario">{{ inst.nombre }}</option>
-            </select>
-          </div>
         </div>
+      </section>
 
+      <!-- ================================================================= -->
+      <!-- TAB 2: TABLA PRODUCTO TERMINADO                                   -->
+      <!-- ================================================================= -->
+      <section *ngIf="tabActiva === 'terminados'" class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
         <div>
-          <label class="block text-xs text-gray-500 mb-1">Fecha y Hora Programada</label>
-          <input type="datetime-local" [(ngModel)]="nuevoEnvio.fecha_programada"
-                 class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white focus:outline-none focus:border-[#6b1d24]">
+          <h2 class="text-lg font-serif text-[#5b191e]">Tabla de Producto Terminado</h2>
+          <p class="text-xs text-gray-500">
+            Cada mueble ingresa aquí cuando Producción lo finaliza y baja a <strong>0 disponibles</strong> cuando Logística lo marca como Entregado.
+          </p>
         </div>
 
-        <div>
-          <label class="block text-xs text-gray-500 mb-1">Dirección de Entrega *</label>
-          <textarea rows="2" [(ngModel)]="nuevoEnvio.direccion_entrega"
-                    placeholder="Calle, número, colonia y referencias..."
-                    class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white focus:outline-none focus:border-[#6b1d24]"></textarea>
+        <div class="overflow-x-auto border border-gray-200 rounded-xl">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-[#f8f5f4] text-gray-600 uppercase text-[10px]">
+              <tr>
+                <th class="px-4 py-3">Pedido</th>
+                <th class="px-4 py-3">Mueble Terminado</th>
+                <th class="px-4 py-3">Cliente y Destino</th>
+                <th class="px-4 py-3">Instalación</th>
+                <th class="px-4 py-3">Disponibles</th>
+                <th class="px-4 py-3">Estatus</th>
+                <th class="px-4 py-3">Fecha Entrega</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              <tr *ngFor="let t of productosTerminados">
+                <td class="px-4 py-3 font-semibold">#{{ t.id_pedido }}</td>
+                <td class="px-4 py-3">
+                  <strong class="text-gray-800 block">{{ t.producto_nombre }}</strong>
+                  <span class="text-[10px] text-gray-500">{{ t.personalizacion_resumen }}</span>
+                </td>
+                <td class="px-4 py-3">
+                  <strong class="block text-gray-700">{{ t.cliente_nombre }}</strong>
+                  <span class="text-[10px] text-gray-500">{{ t.direccion_entrega }}</span>
+                </td>
+                <td class="px-4 py-3">
+                  <span [ngClass]="t.requiere_instalacion ? 'text-[#5b191e] font-semibold' : 'text-gray-400'">
+                    {{ t.requiere_instalacion ? '🛠️ Sí' : 'No' }}
+                  </span>
+                </td>
+                <td class="px-4 py-3">
+                  <strong [ngClass]="t.cantidad_disponible > 0 ? 'text-indigo-700' : 'text-gray-400'">
+                    {{ t.cantidad_disponible }} pza(s)
+                  </strong>
+                </td>
+                <td class="px-4 py-3">
+                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold" [ngClass]="claseEstadoTerminado(t.estado)">
+                    {{ t.estado }}
+                  </span>
+                </td>
+                <td class="px-4 py-3 text-gray-500">{{ t.fecha_entrega || 'Pendiente' }}</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-      </div>
+      </section>
 
-      <div class="flex justify-end gap-3 mt-6">
-        <button (click)="modalNuevoAbierto = false" class="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg cursor-pointer">Cancelar</button>
-        <button (click)="guardarNuevoEnvio()" class="px-4 py-2 text-sm bg-[#6b1d24] text-white rounded-lg hover:bg-[#5b191e] cursor-pointer">
-          Guardar Programación
-        </button>
-      </div>
-    </div>
+    </main>
   </div>
-
-  <!-- MODAL 2: ACTUALIZAR ESTADO Y EVIDENCIA -->
-  <div *ngIf="modalEditarAbierto && envioEditando" class="fixed inset-0 bg-black/40 flex justify-center items-center z-50 p-4">
-    <div class="bg-white rounded-xl p-6 w-full max-w-lg shadow-xl border border-gray-100">
-      <div class="flex justify-between items-center mb-4">
-        <h3 class="text-xl font-serif text-[#6b1d24]">Seguimiento Envío #{{ envioEditando.id_envio }}</h3>
-        <button (click)="modalEditarAbierto = false" class="text-gray-400 hover:text-gray-700 text-lg cursor-pointer">✕</button>
-      </div>
-
-      <div class="space-y-4 text-sm">
-        <div class="bg-[#fcfbfa] p-3 rounded-lg border border-gray-100 text-xs">
-          <strong>Pedido #{{ envioEditando.id_pedido }}</strong> — Cliente: {{ envioEditando.cliente_nombre }}
-        </div>
-
-        <div>
-          <label class="block text-xs text-gray-500 mb-1">Estado de la Entrega *</label>
-          <select [(ngModel)]="envioEditando.estado_entrega"
-                  class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white focus:outline-none focus:border-[#6b1d24]">
-            <option *ngFor="let est of estadosDisponibles" [ngValue]="est">{{ est }}</option>
-          </select>
-          <span class="text-[10px] text-gray-400 mt-1 block">
-            Al cambiar a "{{ estadoFinal }}", el pedido se marcará automáticamente como Entregado.
-          </span>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs text-gray-500 mb-1">Chofer</label>
-            <select [(ngModel)]="envioEditando.id_chofer"
-                    class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white focus:outline-none focus:border-[#6b1d24]">
-              <option [ngValue]="null">Sin asignar</option>
-              <option *ngFor="let ch of choferes" [ngValue]="ch.id_usuario">{{ ch.nombre }}</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs text-gray-500 mb-1">Instalador</label>
-            <select [(ngModel)]="envioEditando.id_instalador"
-                    class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white focus:outline-none focus:border-[#6b1d24]">
-              <option [ngValue]="null">No requiere instalación</option>
-              <option *ngFor="let inst of instaladores" [ngValue]="inst.id_usuario">{{ inst.nombre }}</option>
-            </select>
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs text-gray-500 mb-1">Fecha Programada</label>
-          <input type="datetime-local" [(ngModel)]="envioEditando.fecha_programada"
-                 class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white focus:outline-none focus:border-[#6b1d24]">
-        </div>
-
-        <div>
-          <label class="block text-xs text-gray-500 mb-1">Dirección de Entrega</label>
-          <textarea rows="2" [(ngModel)]="envioEditando.direccion_entrega"
-                    class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white focus:outline-none focus:border-[#6b1d24]"></textarea>
-        </div>
-
-        <div>
-          <label class="block text-xs text-gray-500 mb-1">URL de Foto de Evidencia (opcional)</label>
-          <input type="url" [(ngModel)]="envioEditando.evidencia_foto_url"
-                 placeholder="https://ejemplo.com/evidencia-entrega.jpg"
-                 class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white focus:outline-none focus:border-[#6b1d24]">
-        </div>
-      </div>
-
-      <div class="flex justify-end gap-3 mt-6">
-        <button (click)="modalEditarAbierto = false" class="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg cursor-pointer">Cancelar</button>
-        <button (click)="guardarActualizacion()" class="px-4 py-2 text-sm bg-[#6b1d24] text-white rounded-lg hover:bg-[#5b191e] cursor-pointer">
-          Guardar Cambios
-        </button>
-      </div>
-    </div>
-  </div>
-
 </div>

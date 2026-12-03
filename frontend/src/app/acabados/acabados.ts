@@ -12,7 +12,7 @@ import { SidebarComponent } from '../shared/sidebar/sidebar';
   templateUrl: './acabados.html'
 })
 export class Acabados implements OnInit {
-  private apiUrl = 'http://localhost:5000/api/produccion';
+  private apiUrl = '/api/produccion';
   sidebarAbierta = true;
   usuarioLogueado: any = null;
   ordenes: any[] = [];

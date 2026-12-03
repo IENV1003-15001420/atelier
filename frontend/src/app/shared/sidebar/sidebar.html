@@ -18,10 +18,19 @@
     <a *ngFor="let item of seccion.items"
        [routerLink]="item.ruta"
        routerLinkActive="bg-[#6b1d24] text-white rounded-r-full mr-5"
+       #rla="routerLinkActive"
        [routerLinkActiveOptions]="{ exact: true }"
-       class="flex items-center gap-4 px-6 py-2.5 text-sm text-gray-600 hover:bg-gray-100 transition-colors"
+       [ngClass]="rla.isActive ? 'hover:bg-[#55161c]' : 'text-gray-600 hover:bg-gray-100'"
+       class="flex items-center gap-4 px-6 py-2.5 text-sm transition-colors"
        [title]="item.titulo">
-      <span class="text-lg">{{ item.icono }}</span>
+      <img *ngIf="item.icono && item.icono.startsWith('/'); else iconoTexto"
+           [src]="item.icono"
+           [alt]="item.titulo"
+           [ngClass]="rla.isActive ? 'brightness-0 invert' : ''"
+           class="w-5 h-5 object-contain shrink-0 transition-all">
+      <ng-template #iconoTexto>
+        <span class="text-lg">{{ item.icono }}</span>
+      </ng-template>
       <span *ngIf="abierta">{{ item.titulo }}</span>
     </a>
   </div>
